@@ -12,8 +12,9 @@ The first PR implements this foundation only.
 
 ## Metadata and scheduling
 
-Normalize paginated issue metadata, designated dependency sections, native
-links, child relationships, ownership and existing implementation evidence.
+Expand the conservative intake normalizer to cover actual paginated issue
+metadata, designated dependency sections, native links, child relationships,
+ownership and verified existing implementation evidence.
 Distinguish unknown metadata from explicitly empty dependencies. Block cycles
 and affected descendants without stopping unrelated work.
 
