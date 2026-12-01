@@ -1,6 +1,6 @@
 # 0001: Separate trusted coordination from untrusted work
 
-Status: proposed implementation contract; no live activation.
+Status: foundation implementation contract; no live workload activation.
 
 ## Context and decision
 
@@ -12,8 +12,9 @@ source, restore its caches or execute artifacts.
 
 Privileged jobs will use reviewed default-branch code at recorded immutable
 revisions. Public PR validation must use synthetic data, read-only permissions
-and no workload credential. The current validation source is deliberately
-outside `.github/workflows`; publishing it does not activate anything.
+and no workload credential. The owner separately authorized synthetic
+controller validation under `.github/workflows/validate.yml`; workload
+coordination and schedules remain inactive.
 
 Issue plans remain inspectable without requiring routine human approval.
 Workers should challenge legacy designs within issue scope, preserve business

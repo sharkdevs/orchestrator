@@ -33,6 +33,7 @@ outcomes, documentation impact and remaining blockers. Purely nonvisual work
 uses technical evidence instead of fabricated UI captures. Future UI work
 requires actual inspected synthetic visual evidence and component stories.
 
-The workflow source is intentionally inactive. Do not copy it into
-`.github/workflows`, enable schedules, provision credentials, dispatch cloud
-workers, merge, deploy or change billing without separate owner authorization.
+The only active workflow is owner-authorized synthetic controller validation.
+Do not enable schedules or workload processing, provision credentials,
+dispatch cloud workers, merge, deploy or change billing without separate
+owner authorization.

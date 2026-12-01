@@ -1,12 +1,12 @@
 # Inactive implementation roadmap
 
 This is the public, generic roadmap, not a copy of any private workload plan.
-Issue/PR evidence owns actual progress. No live processing is enabled.
+Issue/PR evidence owns actual progress. No live workload processing is enabled.
 
 ## Foundation
 
 Establish pinned native-ESM tooling, checked JSDoc, versioned contracts,
-synthetic tests and an inactive credential-free validation workflow source.
+synthetic tests and owner-authorized credential-free controller validation.
 Add a minimal reviewed skill catalog contract, not third-party skill bundles.
 The first PR implements this foundation only.
 

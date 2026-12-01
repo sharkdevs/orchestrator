@@ -2,7 +2,7 @@
 
 Generic hosted issue orchestration controller.
 
-**Inactive foundation only.** No live dispatch or scheduled workflows are enabled.
+**Inactive workload-controller foundation.** No live dispatch or schedules are enabled.
 This project is not yet a running coordinator.
 
 Keep workload credentials, private plans and execution evidence out of this public repository.
@@ -13,8 +13,7 @@ Keep workload credentials, private plans and execution evidence out of this publ
   evidence, dry-run control and reviewed skill-catalog contracts.
 - Published JSON Schema with independently checked synthetic examples and tests.
 - Pinned native-ESM, checked-JSDoc development tooling.
-- Credential-free validation source under `.github/workflow-templates`, not
-  active workflows.
+- Owner-authorized credential-free synthetic validation under `.github/workflows`.
 
 Validation checks structure and local relationships, **not authenticity,
 readiness or permission to act**. There is no live API adapter, scheduler,
@@ -43,6 +42,9 @@ npm test
 npm run lint
 npm run typecheck
 ```
+
+Synthetic validation can run on controller PRs, pushes to the default branch
+and manual dispatch. It does not access a workload repository or credential.
 
 See [contributing](CONTRIBUTING.md), the [public roadmap](docs/roadmap.md) and
 the [control-plane decision](docs/decisions/0001-hosted-control-plane.md).

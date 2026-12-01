@@ -1,12 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { URL } from 'node:url';
 import { parse } from 'yaml';
 import { expect, it } from 'vitest';
 
-it('keeps validation inactive and credential-free with immutable Actions', () => {
+it('allows only synthetic credential-free validation with immutable Actions', () => {
   const root = new URL('../', import.meta.url);
-  expect(existsSync(new URL('.github/workflows', root))).toBe(false);
-  const source = readFileSync(new URL('.github/workflow-templates/validate.yml', root), 'utf8');
+  expect(readdirSync(new URL('.github/workflows', root))).toEqual(['validate.yml']);
+  const source = readFileSync(new URL('.github/workflows/validate.yml', root), 'utf8');
   const workflow = parse(source);
   expect(workflow.permissions).toEqual({ contents: 'read' });
   expect(Object.keys(workflow.on).sort()).toEqual(['pull_request', 'push', 'workflow_dispatch']);
