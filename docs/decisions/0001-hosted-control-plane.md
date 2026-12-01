@@ -68,6 +68,13 @@ Plan check strings are data, never shell commands for the controller to run.
 Resource paths are normalized relative paths, not glob expressions or proof
 that a write footprint is complete. Empty footprints are not admission approval.
 
+The inactive public-output primitive emits fixed generic lifecycle messages
+and suppresses sink error details. It accepts no private payloads. It cannot
+control direct logs, third-party actions, runner metadata or other output
+surfaces. Message selection, timing and frequency can themselves leak
+information; the trusted caller must account for these channels. This
+primitive alone does not establish public/private isolation.
+
 Control input supports only `dry-run` and requires explicit limits. Example
 numbers are synthetic, not spending approval or account budget enforcement.
 State/evidence schemas are provisional until live API semantics are proven.
