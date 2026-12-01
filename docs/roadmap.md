@@ -1,0 +1,55 @@
+# Inactive implementation roadmap
+
+This is the public, generic roadmap, not a copy of any private workload plan.
+Issue/PR evidence owns actual progress. No live processing is enabled.
+
+## Foundation
+
+Establish pinned native-ESM tooling, checked JSDoc, versioned contracts,
+synthetic tests and an inactive credential-free validation workflow source.
+Add a minimal reviewed skill catalog contract, not third-party skill bundles.
+The first PR implements this foundation only.
+
+## Metadata and scheduling
+
+Normalize paginated issue metadata, designated dependency sections, native
+links, child relationships, ownership and existing implementation evidence.
+Distinguish unknown metadata from explicitly empty dependencies. Block cycles
+and affected descendants without stopping unrelated work.
+
+Schedule the ready frontier with a hard maximum of three active pipelines,
+bounded attempts and resource reservations. Preserve reservations for
+unmerged changes even after a pipeline releases its active slot.
+
+## Adapters, durable coordination and workers
+
+Build allowlisted API adapters and strict public-output boundaries. Test
+permission/quota refusals, pagination, rate limits and lost responses without
+live access. Reconcile private state, intents and verified postconditions;
+uncertain outcomes hold rather than dispatch again.
+
+Prepare the private worker recipe and actual readiness doctor in coordination
+with its owners. Require visible plans and rationale, scoped architectural
+improvements, independent critique and selective skills. Prove supported
+plan/park/continue behavior and permissions in an explicitly authorized
+early synthetic feasibility checkpoint before depending on it operationally.
+
+## Review, topology and recovery
+
+Follow current-revision CI and independent review, bounded repairs and
+re-review until a PR is verified for owner merge. Resume across terminated
+worker sessions and controller restarts. Then select other eligible work.
+
+Support exact validated linear parents, native stacks, explicit sibling
+relationships and conservative multi-parent joins. Changed/rejected parents
+invalidate affected readiness. Add authenticated pause/resume/retry/adoption
+and explicit usage/retention ceilings; a pause does not cancel remote work.
+
+## Activation gates
+
+An authorized operator separately provisions credentials and approves the
+cohort, budgets and pilot. Prove automatic workload CI isolation, trusted
+workflow provenance, cancellation/missing-result refusal, review eligibility,
+skill loading and independent critique. Test complete repair loops, three
+pipelines, dependent topology, restart recovery and all public disclosure
+surfaces before enabling any schedule or normal workload dispatch.

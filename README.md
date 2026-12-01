@@ -2,6 +2,52 @@
 
 Generic hosted issue orchestration controller.
 
-Implementation is not complete. No live dispatch or scheduled workflows are enabled.
+**Inactive foundation only.** No live dispatch or scheduled workflows are enabled.
+This project is not yet a running coordinator.
 
 Keep workload credentials, private plans and execution evidence out of this public repository.
+
+## Available now
+
+- Dependency-free, bounded validation of versioned work-item, plan, state,
+  evidence, dry-run control and reviewed skill-catalog contracts.
+- Published JSON Schema with independently checked synthetic examples and tests.
+- Pinned native-ESM, checked-JSDoc development tooling.
+- Credential-free validation source under `.github/workflow-templates`, not
+  active workflows.
+
+Validation checks structure and local relationships, **not authenticity,
+readiness or permission to act**. There is no live API adapter, scheduler,
+state transition engine, skill loader or runtime entrypoint yet.
+Use `parseContract(kind, jsonText)` for bounded untrusted JSON parsing, or
+`assertContract(kind, value)` for an already-parsed plain JSON value.
+
+```js
+import { assertContract } from './src/contract.mjs';
+
+assertContract('workItem', {
+  schemaVersion: 1,
+  issueNumber: 23,
+  scopeDigest: 'b'.repeat(64),
+  kind: 'leaf',
+  prerequisites: [],
+  acceptance: ['Synthetic outcome']
+});
+```
+
+Use the versions in `.node-version` and `package.json`, then:
+
+```sh
+npm ci --no-audit --no-fund
+npm test
+npm run lint
+npm run typecheck
+```
+
+See [contributing](CONTRIBUTING.md), the [public roadmap](docs/roadmap.md) and
+the [control-plane decision](docs/decisions/0001-hosted-control-plane.md).
+The configuration example is synthetic and paused; it does not approve any
+spending or enable execution. The empty skill catalog installs nothing.
+
+No open-source license has been selected yet; public visibility is not a
+license grant. Third-party skill contents are not bundled.
