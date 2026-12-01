@@ -18,8 +18,14 @@ function headers(version) {
 
 /** @param {string} ref */
 function validBranch(ref) {
-  return typeof ref === 'string' && ref.length <= 255 && /^[\x21-\x7e]+$/.test(ref) &&
-    ref !== '@' && !ref.startsWith('-') && !ref.endsWith('.') &&
+  if (typeof ref !== 'string' || ref.length === 0 || ref.length > 1024 ||
+      new globalThis.TextEncoder().encode(ref).length > 1024) return false;
+  for (const char of ref) {
+    const code = char.codePointAt(0);
+    if (code === undefined || code <= 32 || code === 127 ||
+        (code >= 0xd800 && code <= 0xdfff)) return false;
+  }
+  return ref !== '@' && !ref.startsWith('-') && !ref.endsWith('.') &&
     !ref.includes('..') && !ref.includes('@{') && !/[~^:?*[\\]/.test(ref) &&
     ref.split('/').every((part) => part && !part.startsWith('.') && !part.endsWith('.lock'));
 }

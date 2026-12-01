@@ -53,7 +53,11 @@ describe('inert Copilot request shapes', () => {
   it('accepts a normal dotted dependency branch and rejects malformed Unicode', () => {
     expect(assignmentRequest('example/synthetic', 1, 'feature/release-1.2', 'ok', 'issue-worker')
       .body.agent_assignment.base_branch).toBe('feature/release-1.2');
+    expect(assignmentRequest('example/synthetic', 1, 'feature/café', 'ok', 'issue-worker')
+      .body.agent_assignment.base_branch).toBe('feature/café');
     expect(() => assignmentRequest('example/synthetic', 1, 'main', '\ud800', 'issue-worker'))
+      .toThrowError(/^Invalid request parameters$/);
+    expect(() => assignmentRequest('example/synthetic', 1, 'feature/\ud800', 'ok', 'issue-worker'))
       .toThrowError(/^Invalid request parameters$/);
   });
 
