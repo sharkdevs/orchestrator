@@ -8,12 +8,12 @@ import document from '../orchestrator.schema.json' with { type: 'json' };
  *   minItems?: number, maxItems?: number, minimum?: number, maximum?: number,
  *   minLength?: number, maxLength?: number, pattern?: string
  * }} Schema
- * @typedef {'workItem' | 'plan' | 'state' | 'evidence' | 'control' | 'skillCatalog'} ContractKind
+ * @typedef {'workItem' | 'plan' | 'state' | 'evidence' | 'control' | 'skillCatalog' | 'skillRoutingPolicy' | 'skillRouteRequest'} ContractKind
  */
 
 /** @type {Record<string, Schema>} */
 const definitions = document.$defs;
-const kinds = new Set(['workItem', 'plan', 'state', 'evidence', 'control', 'skillCatalog']);
+const kinds = new Set(['workItem', 'plan', 'state', 'evidence', 'control', 'skillCatalog', 'skillRoutingPolicy', 'skillRouteRequest']);
 const keywords = new Set([
   '$ref', 'type', 'const', 'enum', 'anyOf', 'properties', 'required',
   'additionalProperties', 'items', 'uniqueItems', 'minItems', 'maxItems',
@@ -150,6 +150,12 @@ export function assertContract(kind, value) {
       !matches(definitions[kind], value) || !validRelationships(kind, value)) {
     throw new Error(`Invalid ${kind} contract`);
   }
+}
+
+/** @param {string} kind @param {unknown} value @returns {string} */
+export function serializeContract(kind, value) {
+  assertContract(kind, value);
+  return canonicalJson(value);
 }
 
 /**
