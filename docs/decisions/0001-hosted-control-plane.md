@@ -68,6 +68,17 @@ Plan check strings are data, never shell commands for the controller to run.
 Resource paths are normalized relative paths, not glob expressions or proof
 that a write footprint is complete. Empty footprints are not admission approval.
 
+The inactive request builders construct only data for the documented additive
+Copilot assignment and dedicated review endpoints. Their repository, branch,
+identity and instruction checks are structural, not an authenticated
+allowlist, ownership check or permission to send. The resulting data contains
+private repository identity and instructions and must not be logged. Before
+any future send, independently validate configuration, record durable intent,
+and reconcile actual postconditions; a successful response is not proof of
+assignment or completed review. A pending review or ambiguous response is not
+permission to retry blindly. Actual endpoint availability, token permissions
+and cloud behavior still require an authorized pilot.
+
 Control input supports only `dry-run` and requires explicit limits. Example
 numbers are synthetic, not spending approval or account budget enforcement.
 State/evidence schemas are provisional until live API semantics are proven.
