@@ -48,6 +48,10 @@ never log or publish its result. A missing body remains `null`, not an empty
 dependency declaration. The projection is not a complete inventory, a
 transactional snapshot, proof of ownership or authorization to act.
 
+The workflow-run reader returns token-scoped private metadata; never publish it.
+It does not prove which PR or base was tested, enumerate required jobs,
+authenticate the workflow's provenance, or establish readiness.
+
 The evidence evaluator checks already-parsed synthetic claims for the complete
 binding and required successful evidence kinds. It does not authenticate
 producers, outcomes, findings, source runs or serialization, and a complete
