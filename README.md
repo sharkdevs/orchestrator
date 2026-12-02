@@ -22,6 +22,7 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - Bounded read-only issue identity, single-issue detail, native blocked-by and
   sub-issue relationship projections.
 - An inactive structural evaluator for current-binding evidence claims.
+- A side-effect-free synthetic dry-run composition of intake and frontier.
 
 Validation and normalization check structure and local relationships, **not authenticity,
 readiness or permission to act**. There is no integrated authenticated API
@@ -49,6 +50,11 @@ The evidence evaluator checks already-parsed synthetic claims for the complete
 binding and required successful evidence kinds. It does not authenticate
 producers, outcomes, findings, source runs or serialization, and a complete
 result is not readiness or permission to act.
+
+Dry-run decisions contain private issue identities and must not be published.
+Dry-run checks a supplied control and honors pause, but does not authenticate
+inventory, reservations or completion, enforce spending limits, persist claims,
+send requests or authorize dispatch.
 
 The relationship readers preserve repository identity, including external
 references, and their output is private. They do not retrieve legacy
