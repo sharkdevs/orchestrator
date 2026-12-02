@@ -84,7 +84,8 @@ state, persist reservations before work, and reconcile uncertain outcomes.
 
 Successful validation is **not readiness or authorization**. In particular,
 validating a `success` observation or a recorded readiness stage does not prove
-it true. No transition or verification function exists yet. The future evidence
+it true. Pure intent-record transitions exist, but no integrated workflow
+transition engine or authenticated verification exists yet. The future evidence
 verifier must authenticate producer/run identity, retrieve authoritative data
 and compare the complete scope/head/direct-base/ultimate-base/dependency/policy
 binding. Never trust a worker-provided readiness flag or check name alone.

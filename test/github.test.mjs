@@ -77,6 +77,14 @@ describe('bounded issue identity reader', () => {
         .toMatchObject({ body: null, state: 'closed', stateReason: 'not_planned', assignees: [] });
     });
 
+    it('preserves the documented duplicate state reason', async () => {
+      const mock = mockFetch([response({
+        ...detail, state: 'closed', state_reason: 'duplicate'
+      }, { url })]);
+      expect(await getIssueDetails('example/synthetic', 17, 'synthetic-token', mock.request))
+        .toMatchObject({ state: 'closed', stateReason: 'duplicate' });
+    });
+
     it('rejects mismatched identities, pull requests and malformed metadata', async () => {
       for (const data of [
         { ...detail, number: 18 },

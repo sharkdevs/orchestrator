@@ -23,6 +23,7 @@ Keep workload credentials, private plans and execution evidence out of this publ
   sub-issue relationship projections.
 - An inactive structural evaluator for current-binding evidence claims.
 - A side-effect-free synthetic dry-run composition of intake and frontier.
+- Pure intent-record transitions for preparation, uncertainty and confirmation.
 
 Validation and normalization check structure and local relationships, **not authenticity,
 readiness or permission to act**. There is no integrated authenticated API
@@ -36,6 +37,8 @@ contacts GitHub. It requires explicitly supplied native child references and
 preserves their repository identities, native prerequisites, ownership and
 explicit completion claims. Unsupported/ambiguous dependency prose,
 cross-repository links and missing references produce holds.
+Null issue bodies hold the affected dependency graph rather than becoming an
+empty declaration. A closed duplicate does not establish completion.
 The caller must authenticate source data, establish actual pagination and
 completion evidence, and respect every blocker. Normalization identifies
 dependency cycles and propagates blockers to affected descendants; it does not
@@ -55,6 +58,11 @@ Dry-run decisions contain private issue identities and must not be published.
 Dry-run checks a supplied control and honors pause, but does not authenticate
 inventory, reservations or completion, enforce spending limits, persist claims,
 send requests or authorize dispatch.
+
+Intent transitions do not persist records, serialize writers, send requests or
+verify postconditions. Persist the prepared and uncertain states before remote
+side effects, reconcile authoritative results, and never retry an uncertain
+operation blindly. These helpers alone cannot provide exactly-once execution.
 
 The relationship readers preserve repository identity, including external
 references, and their output is private. They do not retrieve legacy

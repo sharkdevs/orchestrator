@@ -1,6 +1,6 @@
 /**
  * @typedef {{
- *   number: number, title: string, body: string, state: string,
+ *   number: number, title: string, body: string | null, state: string,
  *   stateReason: string | null, nativePrerequisites: NativeReference[],
  *   nativeChildren: NativeReference[], children: number[], ownership: string, completion: string
  * }} Issue
@@ -45,9 +45,9 @@ function isNativeList(value) {
 function validIssue(issue) {
   return issue && typeof issue === 'object' && isId(issue.number) &&
     typeof issue.title === 'string' && issue.title.length <= 512 &&
-    typeof issue.body === 'string' && issue.body.length <= 65536 &&
+    (issue.body === null || (typeof issue.body === 'string' && issue.body.length <= 65536)) &&
     ['open', 'closed'].includes(issue.state) &&
-    (issue.stateReason === null || ['completed', 'not_planned', 'reopened'].includes(issue.stateReason)) &&
+    (issue.stateReason === null || ['completed', 'not_planned', 'reopened', 'duplicate'].includes(issue.stateReason)) &&
     isNativeList(issue.nativePrerequisites) && isNativeList(issue.nativeChildren) && isIdList(issue.children) &&
     ['unclaimed', 'managed', 'external'].includes(issue.ownership) &&
     ['unknown', 'confirmed', 'partial'].includes(issue.completion);
@@ -219,7 +219,7 @@ export function normalizeInventory(inventory) {
   if (new Set(numbers).size !== numbers.length) throw new Error('Duplicate issue identity');
   const known = new Set(numbers);
   const items = inventory.issues.map((issue) => {
-    const legacy = legacyDependencies(issue.body, inventory.repository);
+    const legacy = issue.body === null ? null : legacyDependencies(issue.body, inventory.repository);
     const nativeReferences = issue.nativePrerequisites.map((reference) => ({
       repository: reference.repository.toLowerCase(), number: reference.number
     })).sort((a, b) => a.repository.localeCompare(b.repository, 'en') || a.number - b.number);
