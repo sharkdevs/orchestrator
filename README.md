@@ -48,6 +48,10 @@ never log or publish its result. A missing body remains `null`, not an empty
 dependency declaration. The projection is not a complete inventory, a
 transactional snapshot, proof of ownership or authorization to act.
 
+The PR-detail reader returns private head and base identities and revisions;
+never log or publish them. Its projection does not prove issue linkage, CI,
+review, ownership, readiness or authorization to act.
+
 The evidence evaluator checks already-parsed synthetic claims for the complete
 binding and required successful evidence kinds. It does not authenticate
 producers, outcomes, findings, source runs or serialization, and a complete
