@@ -19,11 +19,12 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - Owner-authorized credential-free synthetic validation under `.github/workflows`.
 - Inert request-data builders for additive agent assignment and Copilot review.
 - An inactive metadata-only selector for a small reviewed skill catalog.
+- Bounded read-only issue identity and single-issue detail projections.
 
 Validation and normalization check structure and local relationships, **not authenticity,
-readiness or permission to act**. There is no live API adapter, scheduler,
-state transition engine, skill loader or runtime entrypoint yet. Request-data
-builders do not send requests or authorize any side effects.
+readiness or permission to act**. There is no integrated authenticated API
+adapter, scheduler, state transition engine, skill loader or runtime entrypoint
+yet. Request-data builders do not send requests or authorize any side effects.
 Use `parseContract(kind, jsonText)` for bounded untrusted JSON parsing, or
 `assertContract(kind, value)` for an already-parsed plain JSON value.
 
@@ -35,6 +36,11 @@ The caller must authenticate source data, establish actual pagination and
 completion evidence, and respect every blocker. Normalization identifies
 dependency cycles and propagates blockers to affected descendants; it does not
 schedule work or establish evidence that a parent is usable.
+
+The issue-detail reader returns private titles, bodies and assignee identities;
+never log or publish its result. A missing body remains `null`, not an empty
+dependency declaration. The projection is not a complete inventory, a
+transactional snapshot, proof of ownership or authorization to act.
 
 The frontier policy is pure and proposes eligible unclaimed open leaves only
 when all prerequisites pass normalized completion checks. It sorts dependency-ready

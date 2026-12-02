@@ -29,11 +29,12 @@ unmerged changes even after a pipeline releases its active slot.
 
 Build allowlisted API adapters and strict public-output boundaries. Test
 permission/quota refusals, pagination, rate limits and lost responses without
-live access. A bounded identity-only reader is an inactive first slice, not a
-complete issue inventory or a public-output boundary. The fixed-message output
-primitive is also incomplete: direct logs, runner metadata and timing require
-separate controls. Reconcile private state, intents and verified postconditions;
-uncertain outcomes hold rather than dispatch again.
+live access. Bounded identity and single-issue detail readers are inactive
+first slices, not a complete issue inventory or a public-output boundary. The
+detail projection contains private data and must never be logged or published.
+The fixed-message output primitive is also incomplete: direct logs, runner
+metadata and timing require separate controls. Reconcile private state, intents
+and verified postconditions; uncertain outcomes hold rather than dispatch again.
 
 Prepare the private worker recipe and actual readiness doctor in coordination
 with its owners. Require visible plans and rationale, scoped architectural
