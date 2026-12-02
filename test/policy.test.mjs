@@ -26,6 +26,19 @@ function items(issues) {
 }
 
 describe('ready frontier policy', () => {
+  it('does not select unknown-child work or count it as completed', () => {
+    const inventory = items([
+      { ...issue(1, '[RA-1] Unknown children'), children: null },
+      issue(2, '[RA-2] Depends on open item', '## Dependencies\n- #1'),
+      issue(3, '[RA-3] Independent'),
+      { ...issue(4, '[RA-4] Closed unknown', '## Dependencies\n- None', 'closed'), children: null },
+      issue(5, '[RA-5] Depends on closed item', '## Dependencies\n- #4')
+    ]);
+    expect(selectFrontier(inventory, [], {
+      footprints: [{ issueNumber: 3, paths: ['src/independent.mjs'], semantic: [] }]
+    }).selected).toEqual([3]);
+  });
+
   it('holds a parent with external native children while independent work proceeds', () => {
     const inventory = items([
       { ...issue(1, '[RA-1] Parent'), nativeChildren: [{ repository: 'other/repo', number: 2 }] },
