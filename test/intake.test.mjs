@@ -178,6 +178,48 @@ describe('intake inventory', () => {
     expect(normalizeInventory(inventory([...items].reverse()))).toEqual(result);
   });
 
+  it('propagates child blockers through a completed parent to its dependents', () => {
+    const completed = { state: 'closed', stateReason: 'completed', completion: 'confirmed' };
+    const items = [
+      { ...issue(1, 'No dependency section'), ...completed },
+      { ...issue(2), ...completed, children: [1] },
+      issue(3, '## Dependencies\n- #2'),
+      issue(4)
+    ];
+    const result = normalizeInventory(inventory(items));
+    const byId = new Map(result.items.map((item) => [item.number, item]));
+    expect(byId.get(2)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(2)?.available).toBe(false);
+    expect(byId.get(3)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(4)?.blockers).toEqual([]);
+    expect(normalizeInventory(inventory([...items].reverse()))).toEqual(result);
+  });
+
+  it('detects cycles involving child links and blocks only their dependents', () => {
+    const items = [
+      { ...issue(1), children: [2] },
+      issue(2, '## Dependencies\n- #1'),
+      issue(3, '## Dependencies\n- #1'),
+      issue(4)
+    ];
+    const byId = new Map(normalizeInventory(inventory(items)).items.map((item) => [item.number, item]));
+    expect(byId.get(1)?.blockers).toContain('dependency-cycle');
+    expect(byId.get(2)?.blockers).toContain('dependency-cycle');
+    expect(byId.get(3)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(3)?.blockers).not.toContain('dependency-cycle');
+    expect(byId.get(4)?.blockers).toEqual([]);
+  });
+
+  it('handles the same child as an explicit prerequisite without duplicating blockers', () => {
+    const items = [
+      { ...issue(1, '## Dependencies\n- #2'), children: [2] },
+      issue(2, 'No dependency section')
+    ];
+    const parent = normalizeInventory(inventory(items)).items[0];
+    expect(parent.blockers.filter((blocker) => blocker === 'blocked-prerequisite')).toHaveLength(1);
+    expect(parent.blockers).not.toContain('dependency-cycle');
+  });
+
   it('handles a deep dependency chain without recursive traversal', () => {
     const items = Array.from({ length: 10000 }, (_, index) =>
       issue(index + 1, index === 0 ? 'Missing dependencies' : `## Dependencies\n- #${index}`));

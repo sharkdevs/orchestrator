@@ -16,8 +16,9 @@ Expand the conservative intake normalizer to cover actual paginated issue
 metadata, designated dependency sections, native links, child relationships,
 ownership and verified existing implementation evidence.
 Distinguish unknown metadata from explicitly empty dependencies. Intake marks
-dependency cycles and propagates blockers to affected descendants without
-stopping unrelated work; scheduling must enforce those holds.
+cycles across prerequisites and required child relationships and propagates
+blockers to affected dependents without stopping unrelated work; scheduling
+must enforce those holds.
 
 The inactive frontier policy proposes dependency-ready work with a hard maximum
 of three active pipelines and conservative resource-reservation checks. It is
