@@ -125,6 +125,13 @@ or all metadata needed for intake. A full terminal page without a next link is
 held as incomplete rather than assumed complete. Live authentication, provider
 semantics and public-output isolation remain unverified.
 
+The single-issue detail reader projects a bounded title, nullable body, state,
+update time and assignee identities from the configured issue route. Its result
+contains private content and must never appear in public output. It does not
+establish complete native dependencies or children, linked PR evidence,
+authentic controller ownership, snapshot consistency or readiness. A null body
+remains unknown rather than being converted to an empty dependency section.
+
 Control input supports only `dry-run` and requires explicit limits. Example
 numbers are synthetic, not spending approval or account budget enforcement.
 State/evidence schemas are provisional until live API semantics are proven.

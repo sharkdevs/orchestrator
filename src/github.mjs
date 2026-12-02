@@ -7,6 +7,15 @@ function fail(code) {
   throw new Error(code);
 }
 
+/** @param {string} repository @param {string} token @param {typeof fetch} request */
+function validateConfiguration(repository, token, request) {
+  if (typeof repository !== 'string' ||
+      !/^[a-z0-9_-][a-z0-9_.-]*\/[a-z0-9_-][a-z0-9_.-]*$/i.test(repository) ||
+      repository.length > 200 || typeof token !== 'string' ||
+      token.length === 0 || token.length > 4096 || /[\r\n]/.test(token) ||
+      typeof request !== 'function') fail('INVALID_CONFIGURATION');
+}
+
 /** @param {string} repository @param {number} page @param {string | null} after */
 function pageUrl(repository, page, after) {
   const base = `https://api.github.com/repos/${repository}/issues?state=all&per_page=100&sort=created&direction=asc&page=${page}`;
@@ -100,17 +109,93 @@ async function readJson(response, remaining) {
 }
 
 /**
+ * @param {string} url @param {string} token @param {typeof fetch} request @param {number} remaining
+ * @returns {Promise<{response: Response, value: unknown, bytes: number}>}
+ */
+async function requestJson(url, token, request, remaining) {
+  let response;
+  try {
+    response = await request(url, {
+      method: 'GET',
+      redirect: 'error',
+      headers: {
+        accept: 'application/vnd.github+json',
+        authorization: `Bearer ${token}`,
+        'x-github-api-version': '2022-11-28'
+      },
+      signal: globalThis.AbortSignal.timeout(15_000)
+    });
+  } catch {
+    fail('REQUEST_FAILED');
+  }
+  if (response.redirected || response.url !== url) fail('INVALID_RESPONSE');
+  if (!response.ok) {
+    if (response.status === 429 || (response.status === 403 &&
+        (response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after')))) {
+      fail('RATE_LIMITED');
+    }
+    fail('HTTP_ERROR');
+  }
+  if (!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '')) {
+    fail('INVALID_RESPONSE');
+  }
+  const parsed = await readJson(response, remaining);
+  return { response, ...parsed };
+}
+
+/**
+ * Read a single private issue projection, not a complete inventory or proof of ownership.
+ * The caller must keep both the token and all returned data private.
+ * @param {string} repository @param {number} number @param {string} token
+ * @param {typeof fetch} request
+ * @returns {Promise<{number: number, title: string, body: string | null, state: string,
+ *   stateReason: string | null, updatedAt: string, assignees: Array<{id: number, login: string}>}>}
+ */
+export async function getIssueDetails(repository, number, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(number) || number <= 0) fail('INVALID_CONFIGURATION');
+  const url = `https://api.github.com/repos/${repository}/issues/${number}`;
+  const { value } = await requestJson(url, token, request, PAGE_BYTES);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('INVALID_RESPONSE');
+  const issue = /** @type {Record<string, unknown>} */ (value);
+  if (issue.number !== number || Object.hasOwn(issue, 'pull_request') ||
+      typeof issue.title !== 'string' || issue.title.length > 512 ||
+      (issue.body !== null && (typeof issue.body !== 'string' || issue.body.length > 65536)) ||
+      typeof issue.state !== 'string' || !['open', 'closed'].includes(issue.state) ||
+      (issue.state_reason !== null &&
+        (typeof issue.state_reason !== 'string' ||
+          !['completed', 'not_planned', 'reopened'].includes(issue.state_reason))) ||
+      typeof issue.updated_at !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(issue.updated_at) ||
+      !Number.isFinite(Date.parse(issue.updated_at)) ||
+      new Date(issue.updated_at).toISOString() !== issue.updated_at.replace('Z', '.000Z') ||
+      !Array.isArray(issue.assignees) || issue.assignees.length > 100) fail('INVALID_RESPONSE');
+  /** @type {Array<{id: number, login: string}>} */
+  const assignees = [];
+  const ids = new Set();
+  for (const assignee of issue.assignees) {
+    if (!assignee || typeof assignee !== 'object' || Array.isArray(assignee) ||
+        !Number.isSafeInteger(assignee.id) || assignee.id <= 0 || ids.has(assignee.id) ||
+        typeof assignee.login !== 'string' || !/^[a-z0-9-]+(?:\[bot\])?$/i.test(assignee.login) ||
+        assignee.login.length > 100) fail('INVALID_RESPONSE');
+    ids.add(assignee.id);
+    assignees.push({ id: assignee.id, login: assignee.login });
+  }
+  return {
+    number, title: issue.title, body: issue.body, state: issue.state,
+    stateReason: /** @type {string | null} */ (issue.state_reason),
+    updatedAt: issue.updated_at, assignees
+  };
+}
+
+/**
  * Read a bounded projection, not a consistent snapshot or proof of readiness.
  * The caller must keep both the token and returned private identities private.
  * @param {string} repository @param {string} token @param {typeof fetch} request
  * @returns {Promise<{issues: Array<{number: number, state: 'open' | 'closed'}>, pages: number}>}
  */
 export async function listIssueIdentities(repository, token, request = globalThis.fetch) {
-  if (typeof repository !== 'string' ||
-      !/^[a-z0-9_-][a-z0-9_.-]*\/[a-z0-9_-][a-z0-9_.-]*$/i.test(repository) ||
-      repository.length > 200 || typeof token !== 'string' ||
-      token.length === 0 || token.length > 4096 || /[\r\n]/.test(token) ||
-      typeof request !== 'function') fail('INVALID_CONFIGURATION');
+  validateConfiguration(repository, token, request);
   /** @type {Array<{number: number, state: 'open' | 'closed'}>} */
   const issues = [];
   const identities = new Set();
@@ -119,33 +204,7 @@ export async function listIssueIdentities(repository, token, request = globalThi
   let after = null;
   for (let page = 1; page <= PAGE_LIMIT; page++) {
     const url = pageUrl(repository, page, after);
-    let response;
-    try {
-      response = await request(url, {
-        method: 'GET',
-        redirect: 'error',
-        headers: {
-          accept: 'application/vnd.github+json',
-          authorization: `Bearer ${token}`,
-          'x-github-api-version': '2022-11-28'
-        },
-        signal: globalThis.AbortSignal.timeout(15_000)
-      });
-    } catch {
-      fail('REQUEST_FAILED');
-    }
-    if (response.redirected || response.url !== url) fail('INVALID_RESPONSE');
-    if (!response.ok) {
-      if (response.status === 429 || (response.status === 403 &&
-          (response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after')))) {
-        fail('RATE_LIMITED');
-      }
-      fail('HTTP_ERROR');
-    }
-    if (!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '')) {
-      fail('INVALID_RESPONSE');
-    }
-    const parsed = await readJson(response, TOTAL_BYTES - totalBytes);
+    const parsed = await requestJson(url, token, request, TOTAL_BYTES - totalBytes);
     totalBytes += parsed.bytes;
     if (!Array.isArray(parsed.value) || parsed.value.length > 100) fail('INVALID_RESPONSE');
     for (const entry of parsed.value) {
@@ -163,7 +222,7 @@ export async function listIssueIdentities(repository, token, request = globalThi
         issues.push({ number: entry.number, state: entry.state });
       }
     }
-    const next = nextPage(response.headers.get('link'), repository, page);
+    const next = nextPage(parsed.response.headers.get('link'), repository, page);
     if (!next) {
       if (parsed.value.length === 100) fail('INCOMPLETE_PAGINATION');
       return { issues, pages: page };
