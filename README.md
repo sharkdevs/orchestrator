@@ -21,6 +21,7 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - An inactive metadata-only selector for a small reviewed skill catalog.
 - Bounded read-only issue identity, single-issue detail, native blocked-by and
   sub-issue relationship projections.
+- An inactive structural evaluator for current-binding evidence claims.
 
 Validation and normalization check structure and local relationships, **not authenticity,
 readiness or permission to act**. There is no integrated authenticated API
@@ -43,6 +44,11 @@ The issue-detail reader returns private titles, bodies and assignee identities;
 never log or publish its result. A missing body remains `null`, not an empty
 dependency declaration. The projection is not a complete inventory, a
 transactional snapshot, proof of ownership or authorization to act.
+
+The evidence evaluator checks already-parsed synthetic claims for the complete
+binding and required successful evidence kinds. It does not authenticate
+producers, outcomes, findings, source runs or serialization, and a complete
+result is not readiness or permission to act.
 
 The relationship readers preserve repository identity, including external
 references, and their output is private. They do not retrieve legacy
