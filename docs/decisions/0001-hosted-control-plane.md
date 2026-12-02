@@ -56,7 +56,9 @@ Recognized legacy dependency declarations are deliberately narrow: malformed,
 mixed prose, comments/fences with ambiguous syntax and unsupported links hold
 the item rather than imply an empty graph. Native references retain repository
 identity, and unsupported cross-repository prerequisites hold the item.
-Missing children and prerequisites block affected items. Intake detects
+Native child references must be explicitly supplied; local children are
+combined with declared children, while cross-repository children hold the
+parent and retain their identities. Missing children and prerequisites block affected items. Intake detects
 dependency cycles and propagates existing blockers to dependent items; a future
 scheduler must enforce these holds and verify dependency readiness. Existing
 managed ownership must not be treated as an unclaimed issue. The normalized

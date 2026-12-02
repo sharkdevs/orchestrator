@@ -77,12 +77,20 @@ function footprint(value) {
 function validateItems(items) {
   if (!Array.isArray(items) || items.length > MAX_ITEMS) return false;
   const ids = new Set();
+  let repository;
   for (const item of items) {
     if (!item || typeof item !== 'object' || Array.isArray(item) ||
+        typeof item.repository !== 'string' ||
+        !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/.test(item.repository) ||
+        (repository !== undefined && item.repository !== repository) ||
         !isId(item.number) || ids.has(item.number) ||
         !['open', 'closed'].includes(item.state) ||
         !['leaf', 'parent'].includes(item.kind) ||
-        item.kind !== (item.children?.length ? 'parent' : 'leaf') ||
+        item.kind !== (item.children?.length || item.nativeChildren?.length ? 'parent' : 'leaf') ||
+        !Array.isArray(item.nativeChildren) || item.nativeChildren.length > MAX_RESOURCES ||
+        item.nativeChildren.some((reference) => !reference || typeof reference !== 'object' ||
+          typeof reference.repository !== 'string' ||
+          !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/.test(reference.repository) || !isId(reference.number)) ||
         !['unclaimed', 'managed', 'external'].includes(item.ownership) ||
         typeof item.available !== 'boolean' || (item.state === 'open' && item.available) ||
         !Array.isArray(item.prerequisites) ||
@@ -97,6 +105,15 @@ function validateItems(items) {
           typeof item.rank.suffix !== 'string' || !/^[a-z]*$/.test(item.rank.suffix)))) {
       return false;
     }
+    const nativeKeys = new Set();
+    for (const reference of item.nativeChildren) {
+      const key = `${reference.repository}#${reference.number}`;
+      if (nativeKeys.has(key) ||
+          (reference.repository === item.repository && !item.children.includes(reference.number)) ||
+          (reference.repository !== item.repository && !item.blockers.includes('external-child'))) return false;
+      nativeKeys.add(key);
+    }
+    repository = item.repository;
     ids.add(item.number);
   }
   return true;
