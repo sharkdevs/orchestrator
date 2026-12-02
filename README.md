@@ -13,6 +13,8 @@ Keep workload credentials, private plans and execution evidence out of this publ
   evidence, dry-run control and reviewed skill-catalog contracts.
 - Published JSON Schema with independently checked synthetic examples and tests.
 - Pure, conservative intake normalization for explicitly complete inventories.
+- A deterministic ready-frontier policy with a hard three-active-pipeline cap
+  and conservative path/semantic reservation checks.
 - Pinned native-ESM, checked-JSDoc development tooling.
 - Owner-authorized credential-free synthetic validation under `.github/workflows`.
 - Inert request-data builders for additive agent assignment and Copilot review.
@@ -33,6 +35,15 @@ The caller must authenticate source data, establish actual pagination and
 completion evidence, and respect every blocker. Normalization identifies
 dependency cycles and propagates blockers to affected descendants; it does not
 schedule work or establish evidence that a parent is usable.
+
+The frontier policy is pure and proposes eligible unclaimed open leaves only
+when all prerequisites pass normalized completion checks. It sorts dependency-ready
+RA work before untagged work, counts planning through repair as active, and
+retains reservations for verified PRs awaiting owner merge. Unknown footprints
+conflict conservatively. Its completion check will not count unresolved cycles
+as completed, but it does not report cycle members or propagate cycle blockers.
+It does not persist ownership or reservations atomically and is not a scheduler,
+lock or authorization to dispatch.
 
 ```js
 import { assertContract } from './src/contract.mjs';

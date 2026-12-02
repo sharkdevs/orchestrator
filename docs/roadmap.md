@@ -19,8 +19,10 @@ Distinguish unknown metadata from explicitly empty dependencies. Intake marks
 dependency cycles and propagates blockers to affected descendants without
 stopping unrelated work; scheduling must enforce those holds.
 
-Schedule the ready frontier with a hard maximum of three active pipelines,
-bounded attempts and resource reservations. Preserve reservations for
+The inactive frontier policy proposes dependency-ready work with a hard maximum
+of three active pipelines and conservative resource-reservation checks. It is
+not yet a durable scheduler: attempts, atomic reservations, ownership and
+postcondition reconciliation remain future work. Preserve reservations for
 unmerged changes even after a pipeline releases its active slot.
 
 ## Adapters, durable coordination and workers

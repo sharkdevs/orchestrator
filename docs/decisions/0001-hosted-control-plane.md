@@ -58,9 +58,27 @@ the item rather than imply an empty graph. Native references retain repository
 identity, and unsupported cross-repository prerequisites hold the item.
 Missing children and prerequisites block affected items. Intake detects
 dependency cycles and propagates existing blockers to dependent items; a future
-scheduler must enforce these holds and verify dependency readiness. Existing managed ownership
-must not be treated as an unclaimed issue. The normalized `available` field is
-an unverified input observation, not proof for downstream admission.
+scheduler must enforce these holds and verify dependency readiness. Existing
+managed ownership must not be treated as an unclaimed issue. The normalized
+`available` field is an unverified input observation, not proof for downstream
+admission.
+
+The inactive ready-frontier policy selects only unclaimed open leaves whose
+known prerequisites and required child work pass normalized completion checks.
+Its prerequisite-topological completion check independently prevents unresolved
+cycles from being treated as completed. It sorts dependency-ready RA identifiers
+and suffixes before untagged issue numbers. Active planning, implementation, CI,
+review, repair and uncertain dispatch all consume one of at most three slots.
+Verified PRs waiting only for owner merge release a slot but keep their resource
+reservations. Unknown or empty footprints conflict conservatively; path
+reservations conflict on ancestor/descendant overlap and semantic keys compare
+case-insensitively.
+
+This policy is a pure proposal, not durable coordination. It does not
+authenticate completion evidence, persist a reservation or claim, serialize
+other actors, enforce atomicity or authorize remote side effects. A future
+controller must atomically record intent and ownership, re-read authoritative
+state, persist reservations before work, and reconcile uncertain outcomes.
 
 Successful validation is **not readiness or authorization**. In particular,
 validating a `success` observation or a recorded readiness stage does not prove

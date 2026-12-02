@@ -7,7 +7,7 @@
  * @typedef {{repository: string, number: number}} NativeReference
  * @typedef {{number: number, suffix: string}} Rank
  * @typedef {{
- *   number: number, rank: Rank | null, kind: 'leaf' | 'parent',
+ *   number: number, rank: Rank | null, state: 'open' | 'closed', kind: 'leaf' | 'parent',
  *   prerequisites: number[], nativePrerequisites: NativeReference[],
  *   children: number[], available: boolean, ownership: string, blockers: string[]
  * }} Item
@@ -242,6 +242,7 @@ export function normalizeInventory(inventory) {
     return {
       number: issue.number,
       rank: issueRank,
+      state: /** @type {'open' | 'closed'} */ (issue.state),
       kind: /** @type {'parent' | 'leaf'} */ (issue.children.length ? 'parent' : 'leaf'),
       prerequisites,
       nativePrerequisites: nativeReferences,
