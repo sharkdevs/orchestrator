@@ -23,6 +23,7 @@ export function dryRun(inventory, reservations, control, footprints) {
   return {
     ...result,
     selected: [],
+    remainingSlots: config.maxActive - result.activeCount,
     decisions: result.decisions.map((decision) => ({
       ...decision, status: 'held', reasons: [...decision.reasons, 'paused']
     }))

@@ -33,8 +33,18 @@ describe('synthetic dry-run composition', () => {
   it('holds all proposals while paused, including otherwise eligible work', () => {
     const result = dryRun(inventory(), [], control, footprints);
     expect(result.selected).toEqual([]);
+    expect(result.remainingSlots).toBe(3);
     expect(result.decisions.every((decision) => decision.status === 'held')).toBe(true);
     expect(result.decisions.find((decision) => decision.issueNumber === 2)?.reasons).toContain('paused');
+  });
+
+  it('retains existing active reservations in paused capacity', () => {
+    const result = dryRun(inventory(), [
+      { issueNumber: 8, status: 'planning', footprint: { paths: ['src/other'], semantic: [] } }
+    ], control, footprints);
+    expect(result.selected).toEqual([]);
+    expect(result.activeCount).toBe(1);
+    expect(result.remainingSlots).toBe(2);
   });
 
   it('preserves priority ordering independently of issue-number order', () => {
