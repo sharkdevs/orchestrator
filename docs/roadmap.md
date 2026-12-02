@@ -12,8 +12,9 @@ The first PR implements this foundation only.
 
 ## Metadata and scheduling
 
-Normalize paginated issue metadata, designated dependency sections, native
-links, child relationships, ownership and existing implementation evidence.
+Expand the conservative intake normalizer to cover actual paginated issue
+metadata, designated dependency sections, native links, child relationships,
+ownership and verified existing implementation evidence.
 Distinguish unknown metadata from explicitly empty dependencies. Block cycles
 and affected descendants without stopping unrelated work.
 
@@ -25,8 +26,10 @@ unmerged changes even after a pipeline releases its active slot.
 
 Build allowlisted API adapters and strict public-output boundaries. Test
 permission/quota refusals, pagination, rate limits and lost responses without
-live access. Reconcile private state, intents and verified postconditions;
-uncertain outcomes hold rather than dispatch again.
+live access. A fixed-message output primitive is only an inactive first slice:
+direct logs, runner metadata and timing require separate controls. Reconcile
+private state, intents and verified postconditions; uncertain outcomes hold
+rather than dispatch again.
 
 Prepare the private worker recipe and actual readiness doctor in coordination
 with its owners. Require visible plans and rationale, scoped architectural

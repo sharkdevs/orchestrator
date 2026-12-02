@@ -50,6 +50,17 @@ pairs. Schema-valid data can therefore still fail runtime validation.
 Graph cycles, missing prerequisites, actor authentication, scope/acceptance
 interpretation, reservations and trust require the later reconciler.
 
+Intake operates on explicitly complete, already-fetched synthetic inventories;
+it never validates claims of completeness or completion against a provider.
+Recognized legacy dependency declarations are deliberately narrow: malformed,
+mixed prose, comments/fences with ambiguous syntax and unsupported links hold
+the item rather than imply an empty graph. Native references retain repository
+identity, and unsupported cross-repository prerequisites hold the item.
+Missing children and prerequisites block affected items; a future scheduler
+must propagate such blockers and detect cycles. Existing managed ownership
+must not be treated as an unclaimed issue. The normalized `available` field is
+an unverified input observation, not proof for downstream admission.
+
 Successful validation is **not readiness or authorization**. In particular,
 validating a `success` observation or a recorded readiness stage does not prove
 it true. No transition or verification function exists yet. The future evidence
@@ -79,6 +90,13 @@ assignment or completed review. A pending review or ambiguous response is not
 permission to retry blindly. Actual endpoint availability, token permissions
 and cloud behavior still require an authorized pilot.
 
+The inactive public-output primitive emits fixed generic lifecycle messages
+and suppresses sink error details. It accepts no private payloads. It cannot
+control direct logs, third-party actions, runner metadata or other output
+surfaces. Message selection, timing and frequency can themselves leak
+information; the trusted caller must account for these channels. This
+primitive alone does not establish public/private isolation.
+
 Control input supports only `dry-run` and requires explicit limits. Example
 numbers are synthetic, not spending approval or account budget enforcement.
 State/evidence schemas are provisional until live API semantics are proven.
@@ -96,6 +114,21 @@ skills or prove cloud support. The example catalog is empty: no third-party
 skill or reference is bundled, approved or claimed as installed. Before use,
 review upstream licenses, instructions, dependencies and actual cloud loading
 support. Missing skills must be visible; repository practices remain binding.
+
+The inactive metadata router takes an explicit stage and controlled topics,
+subtracts topics already covered by repository guidance, and suggests at most
+two catalog entries. It maximizes coverage, then prefers fewer entries and
+stable ID ordering; uncovered topics remain visible. Its versioned routing
+policy binds to the SHA-256 digest of the canonicalized complete catalog and
+each rule's revision and content digest. An omitted catalog entry is
+unroutable, not automatically selected. The empty example policy binds to the
+empty example catalog.
+
+Routing neither authenticates the policy or its reviewer nor verifies skill
+content, references, installation or cloud discovery. The caller must establish
+these separately; do not treat a suggestion as an instruction to fetch or use
+a skill. Task classification and claims of equivalent repository guidance also
+require trustworthy review.
 
 ## Consequences and activation
 

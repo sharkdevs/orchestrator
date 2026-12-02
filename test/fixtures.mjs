@@ -90,4 +90,15 @@ export const skillCatalog = {
   }]
 };
 
-export const validContracts = { workItem, plan, state, evidence, control, skillCatalog };
+export const skillRoutingPolicy = {
+  schemaVersion: 1,
+  catalogDigest: digest,
+  rules: [{
+    skillId: 'synthetic-ui',
+    revision: sha,
+    contentDigest: digest,
+    topics: ['ui']
+  }]
+};
+
+export const validContracts = { workItem, plan, state, evidence, control, skillCatalog, skillRoutingPolicy };

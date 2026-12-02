@@ -33,6 +33,21 @@ describe('published JSON Schema conformance', () => {
           agrees({ ...fixture, [key]: replacement });
         }
       }
+
     });
   }
+
+  it('agrees on routing-request structure and rejects duplicate or unknown topics', () => {
+    const validate = ajv.compile({ ...document, $id: undefined, $ref: '#/$defs/skillRouteRequest' });
+    for (const [request, expected] of [
+      [{ stage: 'ui', topics: ['ui'], coveredTopics: [] }, true],
+      [{ stage: 'ui', topics: ['ui', 'ui'], coveredTopics: [] }, false],
+      [{ stage: 'ui', topics: ['unknown'], coveredTopics: [] }, false],
+      [{ stage: 'ui', topics: [], coveredTopics: [], extra: 'private' }, false]
+    ]) {
+      expect(validate(request)).toBe(expected);
+      if (expected) expect(() => assertContract('skillRouteRequest', request)).not.toThrow();
+      else expect(() => assertContract('skillRouteRequest', request)).toThrow();
+    }
+  });
 });

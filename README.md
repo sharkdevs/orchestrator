@@ -12,16 +12,26 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - Dependency-free, bounded validation of versioned work-item, plan, state,
   evidence, dry-run control and reviewed skill-catalog contracts.
 - Published JSON Schema with independently checked synthetic examples and tests.
+- Pure, conservative intake normalization for explicitly complete inventories.
 - Pinned native-ESM, checked-JSDoc development tooling.
 - Owner-authorized credential-free synthetic validation under `.github/workflows`.
 - Inert request-data builders for additive agent assignment and Copilot review.
+- An inactive metadata-only selector for a small reviewed skill catalog.
 
-Validation checks structure and local relationships, **not authenticity,
+Validation and normalization check structure and local relationships, **not authenticity,
 readiness or permission to act**. There is no live API adapter, scheduler,
 state transition engine, skill loader or runtime entrypoint yet. Request-data
 builders do not send requests or authorize any side effects.
 Use `parseContract(kind, jsonText)` for bounded untrusted JSON parsing, or
 `assertContract(kind, value)` for an already-parsed plain JSON value.
+
+Intake accepts an explicitly complete, already-fetched inventory and never
+contacts GitHub. It preserves native prerequisite repository identities,
+existing ownership and explicit completion claims. Unsupported/ambiguous
+dependency prose, cross-repository links and missing references produce holds.
+The caller must authenticate source data, establish actual pagination and
+completion evidence, and respect every blocker. Normalization alone does not
+detect graph cycles, schedule work or establish evidence that a parent is usable.
 
 ```js
 import { assertContract } from './src/contract.mjs';
@@ -52,6 +62,8 @@ See [contributing](CONTRIBUTING.md), the [public roadmap](docs/roadmap.md) and
 the [control-plane decision](docs/decisions/0001-hosted-control-plane.md).
 The configuration example is synthetic and paused; it does not approve any
 spending or enable execution. The empty skill catalog installs nothing.
+The empty routing example suggests no skills; a suggestion does not prove that
+the skill is approved, present, safe, loaded or usable in the cloud.
 
 No open-source license has been selected yet; public visibility is not a
 license grant. Third-party skill contents are not bundled.
