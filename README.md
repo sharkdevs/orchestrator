@@ -104,5 +104,12 @@ spending or enable execution. The empty skill catalog installs nothing.
 The empty routing example suggests no skills; a suggestion does not prove that
 the skill is approved, present, safe, loaded or usable in the cloud.
 
+The workflow-attempt job reader returns token-scoped private metadata. It fails
+closed when attempt identity or pagination is incomplete and is not a stable
+snapshot, current-attempt proof, provenance, PR/base linkage or readiness.
+An unknown job status or conclusion fails closed.
+Partial reruns may not include jobs from earlier attempts; missing required
+jobs must not be interpreted as success.
+
 No open-source license has been selected yet; public visibility is not a
 license grant. Third-party skill contents are not bundled.
