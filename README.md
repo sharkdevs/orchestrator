@@ -19,8 +19,8 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - Owner-authorized credential-free synthetic validation under `.github/workflows`.
 - Inert request-data builders for additive agent assignment and Copilot review.
 - An inactive metadata-only selector for a small reviewed skill catalog.
-- Bounded read-only issue identity, single-issue detail and native blocked-by
-  relationship projections.
+- Bounded read-only issue identity, single-issue detail, native blocked-by and
+  sub-issue relationship projections.
 
 Validation and normalization check structure and local relationships, **not authenticity,
 readiness or permission to act**. There is no integrated authenticated API
@@ -43,10 +43,10 @@ never log or publish its result. A missing body remains `null`, not an empty
 dependency declaration. The projection is not a complete inventory, a
 transactional snapshot, proof of ownership or authorization to act.
 
-The blocked-by reader preserves repository identity, including external
-references, and its output is private. It does not retrieve child links,
-legacy declarations, ownership or implementation evidence; an empty result
-alone is not proof of readiness. A full terminal page is held as incomplete.
+The relationship readers preserve repository identity, including external
+references, and their output is private. They do not retrieve legacy
+declarations, ownership or implementation evidence; an empty result alone is
+not proof of readiness. A full terminal page is held as incomplete.
 
 The frontier policy is pure and proposes eligible unclaimed open leaves only
 when all prerequisites pass normalized completion checks. It sorts dependency-ready
