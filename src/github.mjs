@@ -228,7 +228,7 @@ export async function getIssueDetails(repository, number, token, request = globa
       typeof issue.state !== 'string' || !['open', 'closed'].includes(issue.state) ||
       (issue.state_reason !== null &&
         (typeof issue.state_reason !== 'string' ||
-          !['completed', 'not_planned', 'reopened'].includes(issue.state_reason))) ||
+          !['completed', 'not_planned', 'reopened', 'duplicate'].includes(issue.state_reason))) ||
       typeof issue.updated_at !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(issue.updated_at) ||
       !Number.isFinite(Date.parse(issue.updated_at)) ||
