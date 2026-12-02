@@ -68,6 +68,15 @@ Plan check strings are data, never shell commands for the controller to run.
 Resource paths are normalized relative paths, not glob expressions or proof
 that a write footprint is complete. Empty footprints are not admission approval.
 
+The inactive issue identity reader is a bounded, read-only projection of one
+configured repository. It strips issue bodies and other fields but its output
+still contains private identities and must never be logged or published.
+Responses, pagination and failures are bounded or rejected; it has no retries
+or mutation operations. It cannot provide a transactional inventory snapshot
+or all metadata needed for intake. A full terminal page without a next link is
+held as incomplete rather than assumed complete. Live authentication, provider
+semantics and public-output isolation remain unverified.
+
 Control input supports only `dry-run` and requires explicit limits. Example
 numbers are synthetic, not spending approval or account budget enforcement.
 State/evidence schemas are provisional until live API semantics are proven.

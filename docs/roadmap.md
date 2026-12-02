@@ -25,8 +25,10 @@ unmerged changes even after a pipeline releases its active slot.
 
 Build allowlisted API adapters and strict public-output boundaries. Test
 permission/quota refusals, pagination, rate limits and lost responses without
-live access. Reconcile private state, intents and verified postconditions;
-uncertain outcomes hold rather than dispatch again.
+live access. A bounded identity-only reader is an inactive first slice, not a
+complete issue inventory or a public-output boundary. Reconcile private
+state, intents and verified postconditions; uncertain outcomes hold rather
+than dispatch again.
 
 Prepare the private worker recipe and actual readiness doctor in coordination
 with its owners. Require visible plans and rationale, scoped architectural
