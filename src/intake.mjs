@@ -1,0 +1,182 @@
+/**
+ * @typedef {{
+ *   number: number, title: string, body: string, state: string,
+ *   stateReason: string | null, nativePrerequisites: NativeReference[],
+ *   children: number[], ownership: string, completion: string
+ * }} Issue
+ * @typedef {{repository: string, number: number}} NativeReference
+ * @typedef {{number: number, suffix: string}} Rank
+ * @typedef {{
+ *   number: number, rank: Rank | null, kind: 'leaf' | 'parent',
+ *   prerequisites: number[], nativePrerequisites: NativeReference[],
+ *   children: number[], available: boolean, ownership: string, blockers: string[]
+ * }} Item
+ * @typedef {{complete: boolean, repository: string, issues: Issue[]}} Inventory
+ */
+
+/** @param {unknown} value @returns {value is number} */
+function isId(value) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+
+/** @param {unknown} value @returns {value is number[]} */
+function isIdList(value) {
+  return Array.isArray(value) && value.length <= 100 &&
+    value.every(isId) && new Set(value).size === value.length;
+}
+
+/** @param {unknown} value @returns {value is NativeReference[]} */
+function isNativeList(value) {
+  if (!Array.isArray(value) || value.length > 100) return false;
+  const keys = new Set();
+  for (const reference of value) {
+    if (!reference || typeof reference !== 'object' ||
+        typeof reference.repository !== 'string' ||
+        !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(reference.repository) ||
+        !isId(reference.number)) return false;
+    const key = `${reference.repository.toLowerCase()}#${reference.number}`;
+    if (keys.has(key)) return false;
+    keys.add(key);
+  }
+  return true;
+}
+
+/** @param {Issue} issue */
+function validIssue(issue) {
+  return issue && typeof issue === 'object' && isId(issue.number) &&
+    typeof issue.title === 'string' && issue.title.length <= 512 &&
+    typeof issue.body === 'string' && issue.body.length <= 65536 &&
+    ['open', 'closed'].includes(issue.state) &&
+    (issue.stateReason === null || ['completed', 'not_planned', 'reopened'].includes(issue.stateReason)) &&
+    isNativeList(issue.nativePrerequisites) && isIdList(issue.children) &&
+    ['unclaimed', 'managed', 'external'].includes(issue.ownership) &&
+    ['unknown', 'confirmed', 'partial'].includes(issue.completion);
+}
+
+/** @param {string} title @returns {Rank | null} */
+function rank(title) {
+  const match = /^\[RA-(\d+)([a-z]*)\]/i.exec(title);
+  if (!match) return null;
+  const number = Number(match[1]);
+  return Number.isSafeInteger(number) && number > 0 ?
+    { number, suffix: match[2].toLowerCase() } : null;
+}
+
+/**
+ * Only unambiguous declarations in the designated section are interpreted.
+ * @param {string} body @param {string} repository @returns {number[] | null}
+ */
+function legacyDependencies(body, repository) {
+  const lines = body.replace(/\r\n?/g, '\n').split('\n');
+  /** @type {string[][]} */
+  const sections = [];
+  /** @type {string[] | null} */
+  let section = null;
+  let fence = '';
+  let comment = false;
+  for (const line of lines) {
+    if (fence) {
+      const closing = /^ {0,3}(`+|~+)\s*$/.exec(line)?.[1];
+      if (closing && closing[0] === fence[0] && closing.length >= fence.length) fence = '';
+      continue;
+    }
+    if (comment) {
+      if (line.includes('-->')) {
+        if (!/^[\s\S]*-->\s*$/.test(line)) return null;
+        comment = false;
+      }
+      continue;
+    }
+    if (line.includes('<!--') || line.includes('-->')) {
+      if (!/^\s*<!--/.test(line)) return null;
+      if (line.includes('-->')) {
+        if (!/^\s*<!--[\s\S]*-->\s*$/.test(line)) return null;
+      } else {
+        comment = true;
+      }
+      continue;
+    }
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (marker) {
+      fence = marker;
+      if (section) section.push('unsupported code block');
+      continue;
+    }
+    if (/^##\s+Dependencies\s*#*\s*$/i.test(line)) {
+      section = [];
+      sections.push(section);
+    } else if (/^#{1,2}\s/.test(line)) {
+      section = null;
+    } else if (section && line.trim()) {
+      section.push(line.trim());
+    }
+  }
+  if (fence || comment || sections.length !== 1 || sections[0].length === 0) return null;
+  if (sections[0].length === 1 && /^[-*]\s+(?:none|no dependencies)\.?$/i.test(sections[0][0])) return [];
+  /** @type {number[]} */
+  const ids = [];
+  for (const line of sections[0]) {
+    const bare = /^[-*]\s+#([1-9]\d*)\s*$/.exec(line);
+    const linked = /^[-*]\s+\[#([1-9]\d*)\]\(https:\/\/github\.com\/([a-z0-9_.-]+\/[a-z0-9_.-]+)\/issues\/([1-9]\d*)\)(?:\s+\(`?[a-z0-9_-]+`?\))?\s*$/i.exec(line);
+    if (!bare && (!linked || linked[2].toLowerCase() !== repository.toLowerCase() || linked[1] !== linked[3])) return null;
+    const id = Number(bare ? bare[1] : linked?.[1]);
+    if (!isId(id) || ids.includes(id)) return null;
+    ids.push(id);
+  }
+  return ids.sort((a, b) => a - b);
+}
+
+/**
+ * Normalize an already-fetched complete inventory. This function performs no
+ * authentication, API pagination, evidence verification or dispatch.
+ * @param {Inventory} inventory @returns {{items: Item[]}}
+ */
+export function normalizeInventory(inventory) {
+  if (!inventory || inventory.complete !== true || !Array.isArray(inventory.issues)) {
+    throw new Error('Incomplete inventory');
+  }
+  if (typeof inventory.repository !== 'string' ||
+      !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(inventory.repository) ||
+      inventory.issues.length > 10000 || !inventory.issues.every(validIssue)) {
+    throw new Error('Invalid issue inventory');
+  }
+  const numbers = inventory.issues.map((issue) => issue.number);
+  if (new Set(numbers).size !== numbers.length) throw new Error('Duplicate issue identity');
+  const known = new Set(numbers);
+  const items = inventory.issues.map((issue) => {
+    const legacy = legacyDependencies(issue.body, inventory.repository);
+    const nativeReferences = issue.nativePrerequisites.map((reference) => ({
+      repository: reference.repository.toLowerCase(), number: reference.number
+    })).sort((a, b) => a.repository.localeCompare(b.repository, 'en') || a.number - b.number);
+    const native = nativeReferences.filter((reference) =>
+      reference.repository === inventory.repository.toLowerCase()).map((reference) => reference.number);
+    const blockers = [];
+    const issueRank = rank(issue.title);
+    if (/^\[RA-/i.test(issue.title) && issueRank === null) blockers.push('rank-invalid');
+    if (legacy === null) blockers.push('dependencies-unknown');
+    else if (native.length && JSON.stringify(legacy) !== JSON.stringify(native)) blockers.push('dependencies-conflict');
+    if (native.length !== nativeReferences.length) blockers.push('external-prerequisite');
+    const prerequisites = [...new Set([...(legacy ?? []), ...native])].sort((a, b) => a - b);
+    if (prerequisites.includes(issue.number)) blockers.push('self-dependency');
+    if (prerequisites.some((id) => !known.has(id))) blockers.push('missing-prerequisite');
+    if (issue.children.some((id) => !known.has(id))) blockers.push('missing-child');
+    if (issue.children.includes(issue.number)) blockers.push('self-child');
+    if (issue.ownership === 'external') blockers.push('externally-owned');
+    if (issue.state === 'closed' && issue.stateReason !== 'completed') blockers.push('closed-not-completed');
+    if (issue.state === 'closed' && issue.completion !== 'confirmed') blockers.push('completion-unverified');
+    const available = issue.completion === 'confirmed' && issue.state === 'closed' &&
+      issue.stateReason === 'completed' && blockers.length === 0;
+    return {
+      number: issue.number,
+      rank: issueRank,
+      kind: /** @type {'parent' | 'leaf'} */ (issue.children.length ? 'parent' : 'leaf'),
+      prerequisites,
+      nativePrerequisites: nativeReferences,
+      children: [...issue.children].sort((a, b) => a - b),
+      available,
+      ownership: issue.ownership,
+      blockers
+    };
+  });
+  return { items: items.sort((a, b) => a.number - b.number) };
+}
