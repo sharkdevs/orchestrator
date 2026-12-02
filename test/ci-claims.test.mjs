@@ -9,8 +9,8 @@ const input = () => ({
     status: 'completed', conclusion: 'success' },
   complete: true,
   jobs: [
-    { id: 1, runId: 11, attempt: 2, name: 'build', status: 'completed', conclusion: 'success' },
-    { id: 2, runId: 11, attempt: 2, name: 'test', status: 'completed', conclusion: 'success' }
+    { id: 1, runId: 11, attempt: 2, headSha: sha, name: 'build', status: 'completed', conclusion: 'success' },
+    { id: 2, runId: 11, attempt: 2, headSha: sha, name: 'test', status: 'completed', conclusion: 'success' }
   ]
 });
 
@@ -42,6 +42,10 @@ describe('synthetic CI claim evaluation', () => {
     oldRun.run.id = 10;
     oldRun.jobs.forEach((job) => { job.runId = 10; });
     expect(evaluateCiClaims(oldRun)).toEqual({ complete: false, blockers: ['run-binding-mismatch'] });
+    const oldRevision = input();
+    oldRevision.run.headSha = 'b'.repeat(40);
+    oldRevision.jobs.forEach((job) => { job.headSha = 'B'.repeat(40); });
+    expect(evaluateCiClaims(oldRevision)).toEqual({ complete: false, blockers: ['run-binding-mismatch'] });
     for (const [status, conclusion] of [
       ['queued', null], ['completed', 'failure'], ['completed', 'cancelled'],
       ['completed', 'skipped'], ['completed', 'action_required']
@@ -57,7 +61,8 @@ describe('synthetic CI claim evaluation', () => {
       [{ status: 'completed', conclusion: 'cancelled' }, 'job-unsuccessful'],
       [{ status: 'completed', conclusion: 'skipped' }, 'job-unsuccessful'],
       [{ status: 'in_progress', conclusion: null }, 'job-unsuccessful'],
-      [{ runId: 12 }, 'job-binding-mismatch'], [{ attempt: 1 }, 'job-binding-mismatch']
+      [{ runId: 12 }, 'job-binding-mismatch'], [{ attempt: 1 }, 'job-binding-mismatch'],
+      [{ headSha: 'b'.repeat(40) }, 'job-binding-mismatch']
     ]) {
       const value = input();
       Object.assign(value.jobs[0], patch);
@@ -66,6 +71,12 @@ describe('synthetic CI claim evaluation', () => {
     const duplicate = input();
     duplicate.jobs.push({ ...duplicate.jobs[0], id: 3 });
     expect(evaluateCiClaims(duplicate)).toMatchObject({ complete: false, blockers: ['duplicate-job'] });
+    const additionalJob = input();
+    additionalJob.jobs.push({ ...additionalJob.jobs[0], id: 3, name: 'optional', headSha: 'b'.repeat(40) });
+    expect(evaluateCiClaims(additionalJob)).toEqual({ complete: false, blockers: ['job-binding-mismatch'] });
+    const uppercase = input();
+    uppercase.jobs[0].headSha = sha.toUpperCase();
+    expect(evaluateCiClaims(uppercase)).toEqual({ complete: true, blockers: [] });
   });
 
   it('rejects malformed or executable inputs without invoking getters', () => {
@@ -77,5 +88,8 @@ describe('synthetic CI claim evaluation', () => {
     const missingRequirements = input();
     missingRequirements.expected.requiredJobs = [];
     expect(() => evaluateCiClaims(missingRequirements)).toThrow('INVALID_CI_INPUT');
+    const malformedRevision = input();
+    malformedRevision.jobs[0].headSha = 'not-a-revision';
+    expect(() => evaluateCiClaims(malformedRevision)).toThrow('INVALID_CI_INPUT');
   });
 });

@@ -105,7 +105,9 @@ The empty routing example suggests no skills; a suggestion does not prove that
 the skill is approved, present, safe, loaded or usable in the cloud.
 
 The synthetic CI-claim evaluator checks a supplied run and complete job-list
-claim against supplied required jobs, selected run/attempt and revision.
+claim against supplied required jobs, selected run/attempt and revision. Every
+job, including an optional job, must include `headSha` and claim the same run,
+attempt and revision. Hexadecimal revision comparisons ignore case.
 Skipped required jobs fail; revisions currently require 40 hexadecimal digits.
 The caller must establish the authoritative current run and attempt. This does
 not authenticate claims, prove the tested PR/base or authorize action. Pass

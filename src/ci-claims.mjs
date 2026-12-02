@@ -78,12 +78,13 @@ export function evaluateCiClaims(value) {
   let mismatched = false;
   let unsuccessful = false;
   for (const raw of jobs) {
-    const job = record(raw, ['id', 'runId', 'attempt', 'name', 'status', 'conclusion']);
+    const job = record(raw, ['id', 'runId', 'attempt', 'headSha', 'name', 'status', 'conclusion']);
     if (!positive(job.id) || !positive(job.runId) || !positive(job.attempt) || !name(job.name) ||
-        !validResult(job.status, job.conclusion)) invalid();
+        !revision(job.headSha) || !validResult(job.status, job.conclusion)) invalid();
     if (ids.has(job.id)) duplicate = true;
     ids.add(job.id);
-    if (job.runId !== run.id || job.attempt !== run.attempt) mismatched = true;
+    if (job.runId !== run.id || job.attempt !== run.attempt ||
+        job.headSha.toLowerCase() !== run.headSha.toLowerCase()) mismatched = true;
     if (!required.includes(job.name)) continue;
     if (seen.has(job.name)) duplicate = true;
     seen.add(job.name);
