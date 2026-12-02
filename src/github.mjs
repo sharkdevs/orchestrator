@@ -22,8 +22,8 @@ function pageUrl(repository, page, after) {
   return after === null ? base : `${base}&after=${encodeURIComponent(after)}`;
 }
 
-/** @param {string | null} link @param {string} repository @param {number} current */
-function nextPage(link, repository, current) {
+/** @param {string | null} link @param {string} repository @param {number} current @param {string} suffix */
+function nextPage(link, repository, current, suffix = '') {
   if (link === null) return null;
   if (link.length > 8192) fail('INVALID_PAGINATION');
   const seen = new Set();
@@ -42,14 +42,17 @@ function nextPage(link, repository, current) {
     }
     if (url.protocol !== 'https:' || url.host !== 'api.github.com' || url.username ||
         url.password || url.hash ||
-        (url.pathname !== `/repos/${repository}/issues` &&
-         !/^\/repositories\/[1-9]\d*\/issues$/.test(url.pathname))) fail('INVALID_PAGINATION');
-    const expected = new Map([
-      ['state', 'all'], ['per_page', '100'], ['sort', 'created'], ['direction', 'asc']
-    ]);
+        (url.pathname !== `/repos/${repository}/issues${suffix}` &&
+         (suffix !== '' || !/^\/repositories\/[1-9]\d*\/issues$/.test(url.pathname)))) fail('INVALID_PAGINATION');
+    const expected = new Map(suffix === '' ?
+      [['state', 'all'], ['per_page', '100'], ['sort', 'created'], ['direction', 'asc']] :
+      [['per_page', '100']]);
+    const allowed = suffix === '' ?
+      ['state', 'per_page', 'sort', 'direction', 'page', 'after', 'before'] :
+      ['per_page', 'page'];
     const keys = new Set();
     for (const [key, value] of url.searchParams) {
-      if (keys.has(key) || !['state', 'per_page', 'sort', 'direction', 'page', 'after', 'before'].includes(key) ||
+      if (keys.has(key) || !allowed.includes(key) ||
           (expected.has(key) && expected.get(key) !== value) ||
           (['after', 'before'].includes(key) && !/^[a-z0-9_+/=-]{1,1024}$/i.test(value))) {
         fail('INVALID_PAGINATION');
@@ -141,6 +144,50 @@ async function requestJson(url, token, request, remaining) {
   }
   const parsed = await readJson(response, remaining);
   return { response, ...parsed };
+}
+
+/**
+ * Read native blocked-by identities, including external repositories. This is
+ * not a consistent snapshot, complete inventory, or proof of readiness.
+ * The token and returned identities must remain private.
+ * @param {string} repository @param {number} number @param {string} token
+ * @param {typeof fetch} request
+ * @returns {Promise<{issues: Array<{repository: string, number: number}>, pages: number}>}
+ */
+export async function listBlockedBy(repository, number, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(number) || number <= 0) fail('INVALID_CONFIGURATION');
+  const suffix = `/${number}/dependencies/blocked_by`;
+  /** @type {Array<{repository: string, number: number}>} */
+  const issues = [];
+  const identities = new Set();
+  let totalBytes = 0;
+  for (let page = 1; page <= PAGE_LIMIT; page++) {
+    const url = `https://api.github.com/repos/${repository}/issues${suffix}?per_page=100&page=${page}`;
+    const parsed = await requestJson(url, token, request, TOTAL_BYTES - totalBytes);
+    totalBytes += parsed.bytes;
+    if (!Array.isArray(parsed.value) || parsed.value.length > 100) fail('INVALID_RESPONSE');
+    for (const entry of parsed.value) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+          !Number.isSafeInteger(entry.number) || entry.number <= 0 ||
+          Object.hasOwn(entry, 'pull_request') || typeof entry.repository_url !== 'string') {
+        fail('INVALID_RESPONSE');
+      }
+      const match = /^https:\/\/api\.github\.com\/repos\/([a-z0-9_-][a-z0-9_.-]*\/[a-z0-9_-][a-z0-9_.-]*)$/i.exec(entry.repository_url);
+      if (!match || match[1].length > 200) fail('INVALID_RESPONSE');
+      const reference = { repository: match[1].toLowerCase(), number: entry.number };
+      const key = `${reference.repository}#${reference.number}`;
+      if (identities.has(key)) fail('INVALID_RESPONSE');
+      identities.add(key);
+      issues.push(reference);
+    }
+    const next = nextPage(parsed.response.headers.get('link'), repository, page, suffix);
+    if (!next) {
+      if (parsed.value.length === 100) fail('INCOMPLETE_PAGINATION');
+      return { issues, pages: page };
+    }
+  }
+  fail('PAGE_LIMIT');
 }
 
 /**

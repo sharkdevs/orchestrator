@@ -132,6 +132,12 @@ establish complete native dependencies or children, linked PR evidence,
 authentic controller ownership, snapshot consistency or readiness. A null body
 remains unknown rather than being converted to an empty dependency section.
 
+The bounded native blocked-by reader projects repository and issue identities
+without bodies, preserving cross-repository relationships. The result remains
+private, is not a consistent snapshot or complete intake, and does not
+authenticate ownership, completion or readiness. A full terminal page is held
+as incomplete. Live endpoint behavior and permissions are not yet proven.
+
 Control input supports only `dry-run` and requires explicit limits. Example
 numbers are synthetic, not spending approval or account budget enforcement.
 State/evidence schemas are provisional until live API semantics are proven.
