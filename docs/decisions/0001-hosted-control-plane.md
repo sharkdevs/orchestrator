@@ -97,6 +97,15 @@ surfaces. Message selection, timing and frequency can themselves leak
 information; the trusted caller must account for these channels. This
 primitive alone does not establish public/private isolation.
 
+The inactive issue identity reader is a bounded, read-only projection of one
+configured repository. It strips issue bodies and other fields but its output
+still contains private identities and must never be logged or published.
+Responses, pagination and failures are bounded or rejected; it has no retries
+or mutation operations. It cannot provide a transactional inventory snapshot
+or all metadata needed for intake. A full terminal page without a next link is
+held as incomplete rather than assumed complete. Live authentication, provider
+semantics and public-output isolation remain unverified.
+
 Control input supports only `dry-run` and requires explicit limits. Example
 numbers are synthetic, not spending approval or account budget enforcement.
 State/evidence schemas are provisional until live API semantics are proven.
