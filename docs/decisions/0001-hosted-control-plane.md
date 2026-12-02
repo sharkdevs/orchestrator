@@ -1,0 +1,101 @@
+# 0001: Separate trusted coordination from untrusted work
+
+Status: foundation implementation contract; no live workload activation.
+
+## Context and decision
+
+Use short, serialized GitHub Actions reconciliation runs and isolated cloud
+workers, not an always-online developer session. Keep the generic controller
+public and all workload identity, issue plans, execution state and evidence
+private. The public controller must not check out, build or execute workload
+source, restore its caches or execute artifacts.
+
+Privileged jobs will use reviewed default-branch code at recorded immutable
+revisions. Public PR validation must use synthetic data, read-only permissions
+and no workload credential. The owner separately authorized synthetic
+controller validation under `.github/workflows/validate.yml`; workload
+coordination and schedules remain inactive.
+
+Issue plans remain inspectable without requiring routine human approval.
+Workers should challenge legacy designs within issue scope, preserve business
+and data invariants, and stop for material scope or sensitive-policy changes.
+Independent plan, implementation and verification critique supplements, rather
+than replaces, separate visible PR review and owner-controlled merging.
+
+At most three managed issue pipelines may be active. A verified PR waiting
+only for owner merge releases a slot but retains its conflicting unmerged
+change reservations. Dependency readiness precedes priority. Within the ready
+set, numeric `RA` identifier and suffix order precede untagged issue-number
+ordering. Priority does not create dependencies.
+
+Linear dependencies may use exact validated unmerged parents and native stacks.
+Siblings must not be forced into a chain; joins wait unless one validated
+parent contains every required revision. No automatic integration branches.
+
+Keep remote-operation intents and outcomes in authenticated private records.
+GitHub comments are not database transactions or atomic locks. Serialize the
+controller and reconcile external claims/edits; a lost response must produce
+an explicit uncertain hold, not an assumed failure followed by duplicate work.
+
+## Contract boundaries
+
+`orchestrator.schema.json` is the structural source of truth. The runtime
+validator interprets only its explicitly supported subset without runtime
+packages. Development-only Ajv independently validates the schema and tests
+structural conformance. Schema changes introducing unsupported keywords fail.
+
+Local semantic checks additionally reject self-dependencies, repeated
+dependency identities, duplicate skill IDs and invalid evidence producer/kind
+pairs. Schema-valid data can therefore still fail runtime validation.
+Graph cycles, missing prerequisites, actor authentication, scope/acceptance
+interpretation, reservations and trust require the later reconciler.
+
+Successful validation is **not readiness or authorization**. In particular,
+validating a `success` observation or a recorded readiness stage does not prove
+it true. No transition or verification function exists yet. The future evidence
+verifier must authenticate producer/run identity, retrieve authoritative data
+and compare the complete scope/head/direct-base/ultimate-base/dependency/policy
+binding. Never trust a worker-provided readiness flag or check name alone.
+
+Inputs must be bounded plain JSON, without getters, inherited fields or
+unknown properties. Errors identify the contract, not its private payload.
+Use `parseContract` at untrusted serialized-input boundaries: it caps input
+at 262,144 UTF-16 code units before JSON parsing and structural traversal.
+Future network adapters must independently cap the response stream before
+buffering it. `assertContract` operates on already-parsed objects and its
+node/depth budget does not bound the cost of reflecting a preallocated object.
+Plan check strings are data, never shell commands for the controller to run.
+Resource paths are normalized relative paths, not glob expressions or proof
+that a write footprint is complete. Empty footprints are not admission approval.
+
+Control input supports only `dry-run` and requires explicit limits. Example
+numbers are synthetic, not spending approval or account budget enforcement.
+State/evidence schemas are provisional until live API semantics are proven.
+
+## Selective skills
+
+Maintain only a small reviewed catalog with immutable upstream revisions,
+content digests and required references. Load the relevant skill lazily at
+the current stage; do not install entire collections or execute unreviewed
+installers. Impeccable is the intended UI source; Addy Osmani and Matt Pocock
+provide relevant engineering guidance without redundant overlap.
+
+Catalog validation does not fetch content, verify reviewer identity, install
+skills or prove cloud support. The example catalog is empty: no third-party
+skill or reference is bundled, approved or claimed as installed. Before use,
+review upstream licenses, instructions, dependencies and actual cloud loading
+support. Missing skills must be visible; repository practices remain binding.
+
+## Consequences and activation
+
+This foundation is locally testable without credentials and intentionally
+cannot dispatch workers. A protected controller credential, exact-branch
+environment restrictions, CI isolation, independent-review eligibility,
+explicit resource ceilings and separately approved synthetic pilots are still
+required. Restrict trusted maintainer access: environment restrictions cannot
+protect a credential against a maintainer who changes privileged code.
+
+Never merge, enable auto-merge, deploy, access production, alter billing or
+bypass protection as part of reconciliation. A bot review is not owner or
+human approval. Public standard runner pricing does not eliminate AI usage,
+private workload CI costs or storage limits.

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "mode": "dry-run",
+  "maxActive": 3,
+  "paused": true,
+  "limits": {
+    "attempts": 2,
+    "repairs": 2,
+    "reviews": 3,
+    "openPullRequests": 4,
+    "stackDepth": 3,
+    "actionsPerRun": 3,
+    "runnerMinutesPerRun": 5,
+    "runsPerDay": 4,
+    "retentionDays": 1
+  }
+}

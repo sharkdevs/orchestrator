@@ -1,0 +1,203 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.invalid/orchestrator/v1.schema.json",
+  "$ref": "#/$defs/workItem",
+  "$defs": {
+    "issueNumber": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "counter": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+    "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64 },
+    "sha": { "type": "string", "pattern": "^[a-f0-9]{40}$", "maxLength": 40 },
+    "identifier": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}(?![\\s\\S])", "maxLength": 64 },
+    "text": { "type": "string", "minLength": 1, "maxLength": 4000, "pattern": "\\S" },
+    "texts": {
+      "type": "array", "maxItems": 64,
+      "items": { "$ref": "#/$defs/text" }
+    },
+    "requiredTexts": {
+      "type": "array", "minItems": 1, "maxItems": 64,
+      "items": { "$ref": "#/$defs/text" }
+    },
+    "prerequisites": {
+      "type": "array", "maxItems": 100, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/issueNumber" }
+    },
+    "dependencyRevision": {
+      "type": "object", "additionalProperties": false,
+      "required": ["issueNumber", "revision"],
+      "properties": {
+        "issueNumber": { "$ref": "#/$defs/issueNumber" },
+        "revision": { "$ref": "#/$defs/sha" }
+      }
+    },
+    "dependencyRevisions": {
+      "type": "array", "maxItems": 100, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/dependencyRevision" }
+    },
+    "resources": {
+      "type": "object", "additionalProperties": false,
+      "required": ["paths", "semantic"],
+      "properties": {
+        "paths": {
+          "type": "array", "maxItems": 100, "uniqueItems": true,
+          "items": {
+            "type": "string", "maxLength": 512,
+            "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9_@.-]+(?:/[A-Za-z0-9_@.-]+)*(?![\\s\\S])"
+          }
+        },
+        "semantic": {
+          "type": "array", "maxItems": 100, "uniqueItems": true,
+          "items": { "$ref": "#/$defs/identifier" }
+        }
+      }
+    },
+    "binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["issueNumber", "scopeDigest", "head", "directBase", "ultimateBase", "dependencies", "policyDigest"],
+      "properties": {
+        "issueNumber": { "$ref": "#/$defs/issueNumber" },
+        "scopeDigest": { "$ref": "#/$defs/digest" },
+        "head": { "$ref": "#/$defs/sha" },
+        "directBase": { "$ref": "#/$defs/sha" },
+        "ultimateBase": { "$ref": "#/$defs/sha" },
+        "dependencies": { "$ref": "#/$defs/dependencyRevisions" },
+        "policyDigest": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "workItem": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "issueNumber", "scopeDigest", "kind", "prerequisites", "acceptance"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "issueNumber": { "$ref": "#/$defs/issueNumber" },
+        "scopeDigest": { "$ref": "#/$defs/digest" },
+        "kind": { "enum": ["leaf", "parent", "gate"] },
+        "prerequisites": { "$ref": "#/$defs/prerequisites" },
+        "acceptance": { "$ref": "#/$defs/requiredTexts" }
+      }
+    },
+    "plan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "issueNumber", "scopeDigest", "base", "policyDigest", "dependencies", "approach", "rationale", "alternatives", "risks", "checks", "resources"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "issueNumber": { "$ref": "#/$defs/issueNumber" },
+        "scopeDigest": { "$ref": "#/$defs/digest" },
+        "base": { "$ref": "#/$defs/sha" },
+        "policyDigest": { "$ref": "#/$defs/digest" },
+        "dependencies": { "$ref": "#/$defs/dependencyRevisions" },
+        "approach": { "$ref": "#/$defs/text" },
+        "rationale": { "$ref": "#/$defs/text" },
+        "alternatives": { "$ref": "#/$defs/texts" },
+        "risks": { "$ref": "#/$defs/texts" },
+        "checks": { "$ref": "#/$defs/requiredTexts" },
+        "resources": { "$ref": "#/$defs/resources" }
+      }
+    },
+    "intent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "operation", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "operation": { "enum": ["assignment", "continuation", "review", "stack"] },
+        "status": { "enum": ["prepared", "unknown", "confirmed"] }
+      }
+    },
+    "state": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "issueNumber", "scopeDigest", "ownerId", "attemptId", "controllerRevision", "stage", "attempts", "repairs", "resources", "intent"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "issueNumber": { "$ref": "#/$defs/issueNumber" },
+        "scopeDigest": { "$ref": "#/$defs/digest" },
+        "ownerId": { "$ref": "#/$defs/identifier" },
+        "attemptId": { "$ref": "#/$defs/identifier" },
+        "controllerRevision": { "$ref": "#/$defs/sha" },
+        "stage": {
+          "enum": ["queued", "planning", "planned", "implementing", "ci-pending", "review-pending", "changes-requested", "verified-awaiting-owner-merge", "merged", "blocked", "needs-input", "externally-owned", "dispatch-unknown", "stale-awaiting-slot"]
+        },
+        "attempts": { "$ref": "#/$defs/counter" },
+        "repairs": { "$ref": "#/$defs/counter" },
+        "resources": { "$ref": "#/$defs/resources" },
+        "intent": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/intent" }] }
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "id", "kind", "producer", "sourceId", "binding", "outcome"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "id": { "$ref": "#/$defs/identifier" },
+        "kind": { "enum": ["ci", "plan-critique", "implementation-critique", "verification-critique", "review"] },
+        "producer": { "enum": ["trusted-ci", "independent-agent", "copilot-review", "owner", "writer"] },
+        "sourceId": { "$ref": "#/$defs/issueNumber" },
+        "binding": { "$ref": "#/$defs/binding" },
+        "outcome": { "enum": ["pending", "success", "failure", "cancelled", "incomplete"] }
+      }
+    },
+    "control": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "mode", "maxActive", "paused", "limits"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "mode": { "const": "dry-run" },
+        "maxActive": { "const": 3 },
+        "paused": { "type": "boolean" },
+        "limits": {
+          "type": "object", "additionalProperties": false,
+          "required": ["attempts", "repairs", "reviews", "openPullRequests", "stackDepth", "actionsPerRun", "runnerMinutesPerRun", "runsPerDay", "retentionDays"],
+          "properties": {
+            "attempts": { "$ref": "#/$defs/limit" },
+            "repairs": { "$ref": "#/$defs/limit" },
+            "reviews": { "$ref": "#/$defs/limit" },
+            "openPullRequests": { "$ref": "#/$defs/limit" },
+            "stackDepth": { "$ref": "#/$defs/limit" },
+            "actionsPerRun": { "$ref": "#/$defs/limit" },
+            "runnerMinutesPerRun": { "$ref": "#/$defs/limit" },
+            "runsPerDay": { "$ref": "#/$defs/limit" },
+            "retentionDays": { "$ref": "#/$defs/limit" }
+          }
+        }
+      }
+    },
+    "skill": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "description", "source", "revision", "path", "contentDigest", "reviewedBy", "stages", "references"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "description": { "$ref": "#/$defs/text" },
+        "source": { "enum": ["pbakaus/impeccable", "addyosmani/agent-skills", "mattpocock/skills"] },
+        "revision": { "$ref": "#/$defs/sha" },
+        "path": { "type": "string", "maxLength": 512, "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9_@.-]+(?:/[A-Za-z0-9_@.-]+)*/SKILL\\.md(?![\\s\\S])" },
+        "contentDigest": { "$ref": "#/$defs/digest" },
+        "reviewedBy": { "$ref": "#/$defs/identifier" },
+        "stages": {
+          "type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true,
+          "items": { "enum": ["planning", "implementation", "debugging", "ui", "verification", "review"] }
+        },
+        "references": {
+          "type": "array", "maxItems": 20, "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["path", "contentDigest"],
+            "properties": {
+              "path": { "type": "string", "maxLength": 512, "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9_@.-]+(?:/[A-Za-z0-9_@.-]+)*(?![\\s\\S])" },
+              "contentDigest": { "$ref": "#/$defs/digest" }
+            }
+          }
+        }
+      }
+    },
+    "skillCatalog": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schemaVersion", "skills"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "skills": {
+          "type": "array", "maxItems": 24, "uniqueItems": true,
+          "items": { "$ref": "#/$defs/skill" }
+        }
+      }
+    }
+  }
+}
