@@ -15,8 +15,9 @@ The first PR implements this foundation only.
 Expand the conservative intake normalizer to cover actual paginated issue
 metadata, designated dependency sections, native links, child relationships,
 ownership and verified existing implementation evidence.
-Distinguish unknown metadata from explicitly empty dependencies. Block cycles
-and affected descendants without stopping unrelated work.
+Distinguish unknown metadata from explicitly empty dependencies. Intake marks
+dependency cycles and propagates blockers to affected descendants without
+stopping unrelated work; scheduling must enforce those holds.
 
 Schedule the ready frontier with a hard maximum of three active pipelines,
 bounded attempts and resource reservations. Preserve reservations for
