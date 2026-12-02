@@ -15,6 +15,7 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - Pure, conservative intake normalization for explicitly complete inventories.
 - Pinned native-ESM, checked-JSDoc development tooling.
 - Owner-authorized credential-free synthetic validation under `.github/workflows`.
+- An inactive metadata-only selector for a small reviewed skill catalog.
 
 Validation and normalization check structure and local relationships, **not authenticity,
 readiness or permission to act**. There is no live API adapter, scheduler,
@@ -59,6 +60,8 @@ See [contributing](CONTRIBUTING.md), the [public roadmap](docs/roadmap.md) and
 the [control-plane decision](docs/decisions/0001-hosted-control-plane.md).
 The configuration example is synthetic and paused; it does not approve any
 spending or enable execution. The empty skill catalog installs nothing.
+The empty routing example suggests no skills; a suggestion does not prove that
+the skill is approved, present, safe, loaded or usable in the cloud.
 
 No open-source license has been selected yet; public visibility is not a
 license grant. Third-party skill contents are not bundled.

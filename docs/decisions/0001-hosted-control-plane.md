@@ -97,6 +97,21 @@ skill or reference is bundled, approved or claimed as installed. Before use,
 review upstream licenses, instructions, dependencies and actual cloud loading
 support. Missing skills must be visible; repository practices remain binding.
 
+The inactive metadata router takes an explicit stage and controlled topics,
+subtracts topics already covered by repository guidance, and suggests at most
+two catalog entries. It maximizes coverage, then prefers fewer entries and
+stable ID ordering; uncovered topics remain visible. Its versioned routing
+policy binds to the SHA-256 digest of the canonicalized complete catalog and
+each rule's revision and content digest. An omitted catalog entry is
+unroutable, not automatically selected. The empty example policy binds to the
+empty example catalog.
+
+Routing neither authenticates the policy or its reviewer nor verifies skill
+content, references, installation or cloud discovery. The caller must establish
+these separately; do not treat a suggestion as an instruction to fetch or use
+a skill. Task classification and claims of equivalent repository guidance also
+require trustworthy review.
+
 ## Consequences and activation
 
 This foundation is locally testable without credentials and intentionally
