@@ -129,10 +129,12 @@ function legacyDependencies(body, repository) {
 /** @param {Item[]} items */
 function propagateGraphBlockers(items) {
   const byId = new Map(items.map((item) => [item.number, item]));
+  const requiredByIssue = new Map(items.map((item) =>
+    [item.number, [...new Set([...item.prerequisites, ...item.children])]]));
   /** @type {Map<number, number[]>} */
   const dependents = new Map(items.map((item) => [item.number, []]));
   for (const item of items) {
-    for (const id of item.prerequisites) {
+    for (const id of requiredByIssue.get(item.number) ?? []) {
       dependents.get(id)?.push(item.number);
     }
   }
@@ -147,7 +149,7 @@ function propagateGraphBlockers(items) {
     const stack = [{ id: item.number, next: 0 }];
     while (stack.length) {
       const frame = stack[stack.length - 1];
-      const prerequisites = byId.get(frame.id)?.prerequisites ?? [];
+      const prerequisites = requiredByIssue.get(frame.id) ?? [];
       if (frame.next === prerequisites.length) {
         finished.push(frame.id);
         stack.pop();
@@ -177,7 +179,7 @@ function propagateGraphBlockers(items) {
         }
       }
     }
-    if (component.length > 1 || byId.get(id)?.prerequisites.includes(id)) {
+    if (component.length > 1 || requiredByIssue.get(id)?.includes(id)) {
       for (const member of component) byId.get(member)?.blockers.push('dependency-cycle');
     }
   }
