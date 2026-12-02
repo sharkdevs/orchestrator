@@ -30,8 +30,9 @@ contacts GitHub. It preserves native prerequisite repository identities,
 existing ownership and explicit completion claims. Unsupported/ambiguous
 dependency prose, cross-repository links and missing references produce holds.
 The caller must authenticate source data, establish actual pagination and
-completion evidence, and respect every blocker. Normalization alone does not
-detect graph cycles, schedule work or establish evidence that a parent is usable.
+completion evidence, and respect every blocker. Normalization identifies
+dependency cycles and propagates blockers to affected descendants; it does not
+schedule work or establish evidence that a parent is usable.
 
 ```js
 import { assertContract } from './src/contract.mjs';

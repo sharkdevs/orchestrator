@@ -47,7 +47,7 @@ structural conformance. Schema changes introducing unsupported keywords fail.
 Local semantic checks additionally reject self-dependencies, repeated
 dependency identities, duplicate skill IDs and invalid evidence producer/kind
 pairs. Schema-valid data can therefore still fail runtime validation.
-Graph cycles, missing prerequisites, actor authentication, scope/acceptance
+Missing prerequisites, actor authentication, scope/acceptance
 interpretation, reservations and trust require the later reconciler.
 
 Intake operates on explicitly complete, already-fetched synthetic inventories;
@@ -56,8 +56,9 @@ Recognized legacy dependency declarations are deliberately narrow: malformed,
 mixed prose, comments/fences with ambiguous syntax and unsupported links hold
 the item rather than imply an empty graph. Native references retain repository
 identity, and unsupported cross-repository prerequisites hold the item.
-Missing children and prerequisites block affected items; a future scheduler
-must propagate such blockers and detect cycles. Existing managed ownership
+Missing children and prerequisites block affected items. Intake detects
+dependency cycles and propagates existing blockers to dependent items; a future
+scheduler must enforce these holds and verify dependency readiness. Existing managed ownership
 must not be treated as an unclaimed issue. The normalized `available` field is
 an unverified input observation, not proof for downstream admission.
 
