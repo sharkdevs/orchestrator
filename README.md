@@ -15,11 +15,13 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - Pure, conservative intake normalization for explicitly complete inventories.
 - Pinned native-ESM, checked-JSDoc development tooling.
 - Owner-authorized credential-free synthetic validation under `.github/workflows`.
+- Inert request-data builders for additive agent assignment and Copilot review.
 - An inactive metadata-only selector for a small reviewed skill catalog.
 
 Validation and normalization check structure and local relationships, **not authenticity,
 readiness or permission to act**. There is no live API adapter, scheduler,
-state transition engine, skill loader or runtime entrypoint yet.
+state transition engine, skill loader or runtime entrypoint yet. Request-data
+builders do not send requests or authorize any side effects.
 Use `parseContract(kind, jsonText)` for bounded untrusted JSON parsing, or
 `assertContract(kind, value)` for an already-parsed plain JSON value.
 
