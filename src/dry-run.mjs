@@ -9,7 +9,7 @@ import { selectFrontier } from './policy.mjs';
  * @param {import('./policy.mjs').Reservation[]} reservations
  * @param {unknown} control
  * @param {import('./policy.mjs').PlannedFootprint[]} footprints
- * @returns {import('./policy.mjs').Decision[]}
+ * @returns {ReturnType<typeof selectFrontier>}
  */
 export function dryRun(inventory, reservations, control, footprints) {
   const config = /** @type {{paused: boolean, maxActive: number}} */ (
@@ -19,8 +19,12 @@ export function dryRun(inventory, reservations, control, footprints) {
   const result = selectFrontier(items, reservations, {
     maxActive: config.maxActive, footprints
   });
-  if (!config.paused) return result.decisions;
-  return result.decisions.map((decision) => ({
-    ...decision, status: 'held', reasons: [...decision.reasons, 'paused']
-  }));
+  if (!config.paused) return result;
+  return {
+    ...result,
+    selected: [],
+    decisions: result.decisions.map((decision) => ({
+      ...decision, status: 'held', reasons: [...decision.reasons, 'paused']
+    }))
+  };
 }

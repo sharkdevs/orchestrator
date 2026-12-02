@@ -24,17 +24,28 @@ describe('synthetic dry-run composition', () => {
   it('proposes dependency-first candidates without mutating input', () => {
     const data = inventory();
     const before = structuredClone(data);
-    const decisions = dryRun(data, [], { ...control, paused: false }, footprints);
-    expect(decisions.filter((decision) => decision.status === 'selected').map((decision) => decision.issueNumber))
-      .toEqual([2, 3]);
-    expect(decisions.find((decision) => decision.issueNumber === 1)?.reasons).toContain('dependency-not-ready');
+    const result = dryRun(data, [], { ...control, paused: false }, footprints);
+    expect(result.selected).toEqual([2, 3]);
+    expect(result.decisions.find((decision) => decision.issueNumber === 1)?.reasons).toContain('dependency-not-ready');
     expect(data).toEqual(before);
   });
 
   it('holds all proposals while paused, including otherwise eligible work', () => {
-    const decisions = dryRun(inventory(), [], control, footprints);
-    expect(decisions.every((decision) => decision.status === 'held')).toBe(true);
-    expect(decisions.find((decision) => decision.issueNumber === 2)?.reasons).toContain('paused');
+    const result = dryRun(inventory(), [], control, footprints);
+    expect(result.selected).toEqual([]);
+    expect(result.decisions.every((decision) => decision.status === 'held')).toBe(true);
+    expect(result.decisions.find((decision) => decision.issueNumber === 2)?.reasons).toContain('paused');
+  });
+
+  it('preserves priority ordering independently of issue-number order', () => {
+    const data = {
+      ...inventory(), issues: [issue(1, '[RA-9] Later'), issue(10, '[RA-2] Earlier')]
+    };
+    const result = dryRun(data, [], { ...control, paused: false }, [
+      { issueNumber: 1, paths: ['src/a'], semantic: [] },
+      { issueNumber: 10, paths: ['src/b'], semantic: [] }
+    ]);
+    expect(result.selected).toEqual([10, 1]);
   });
 
   it('rejects invalid controls, incomplete inventory and invalid reservations', () => {
