@@ -54,6 +54,31 @@ describe('intake inventory', () => {
     expect(byId.get(6)?.blockers).toContain('dependencies-unknown');
   });
 
+  it('holds a missing body and its dependents while allowing independent work', () => {
+    const items = [
+      { ...issue(1), body: null, nativePrerequisites: [{ repository: 'example/repo', number: 2 }] },
+      issue(2),
+      issue(3, '## Dependencies\n- #1'),
+      issue(4)
+    ];
+    const byId = new Map(normalizeInventory(inventory(items)).items.map((item) => [item.number, item]));
+    expect(byId.get(1)).toMatchObject({ prerequisites: [2] });
+    expect(byId.get(1)?.blockers).toContain('dependencies-unknown');
+    expect(byId.get(3)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(2)?.blockers).toEqual([]);
+    expect(byId.get(4)?.blockers).toEqual([]);
+  });
+
+  it('treats a closed duplicate as uncompleted even with a completion claim', () => {
+    const result = normalizeInventory(inventory([
+      { ...issue(1), state: 'closed', stateReason: 'duplicate', completion: 'confirmed' },
+      issue(2, '## Dependencies\n- #1')
+    ]));
+    expect(result.items[0].blockers).toContain('closed-not-completed');
+    expect(result.items[0].available).toBe(false);
+    expect(result.items[1].blockers).toContain('blocked-prerequisite');
+  });
+
   it('identifies parents, externally owned tasks and unproven closed outcomes', () => {
     const items = [
       { ...issue(1), children: [2] },

@@ -35,6 +35,8 @@ contacts GitHub. It requires explicitly supplied native child references and
 preserves their repository identities, native prerequisites, ownership and
 explicit completion claims. Unsupported/ambiguous dependency prose,
 cross-repository links and missing references produce holds.
+Null issue bodies hold the affected dependency graph rather than becoming an
+empty declaration. A closed duplicate does not establish completion.
 The caller must authenticate source data, establish actual pagination and
 completion evidence, and respect every blocker. Normalization identifies
 dependency cycles and propagates blockers to affected descendants; it does not
