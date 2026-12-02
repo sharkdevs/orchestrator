@@ -48,6 +48,11 @@ never log or publish its result. A missing body remains `null`, not an empty
 dependency declaration. The projection is not a complete inventory, a
 transactional snapshot, proof of ownership or authorization to act.
 
+The review reader returns token-scoped private reviewer and revision metadata;
+never publish it. A full final page without a next link is held as incomplete.
+It does not retrieve findings or prove independence, review completion,
+readiness or permission to act.
+
 The evidence evaluator checks already-parsed synthetic claims for the complete
 binding and required successful evidence kinds. It does not authenticate
 producers, outcomes, findings, source runs or serialization, and a complete
