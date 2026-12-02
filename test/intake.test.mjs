@@ -126,4 +126,62 @@ describe('intake inventory', () => {
     expect(result.items[0].blockers).toContain('rank-invalid');
     expect(result.items[1].prerequisites).toEqual([1]);
   });
+
+  it('holds cycles and their descendants without blocking independent items', () => {
+    const items = [
+      issue(1, '## Dependencies\n- #2'),
+      issue(2, '## Dependencies\n- #1'),
+      issue(3, '## Dependencies\n- #2'),
+      issue(4),
+      issue(5, '## Dependencies\n- #5')
+    ];
+    const byId = new Map(normalizeInventory(inventory(items)).items.map((item) => [item.number, item]));
+    expect(byId.get(1)?.blockers).toContain('dependency-cycle');
+    expect(byId.get(2)?.blockers).toContain('dependency-cycle');
+    expect(byId.get(3)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(3)?.blockers).not.toContain('dependency-cycle');
+    expect(byId.get(4)?.blockers).toEqual([]);
+    expect(byId.get(5)?.blockers).toContain('dependency-cycle');
+  });
+
+  it('propagates unavailable metadata and invalidates claimed availability transitively', () => {
+    const completed = { state: 'closed', stateReason: 'completed', completion: 'confirmed' };
+    const items = [
+      { ...issue(1, 'No dependency section'), ...completed },
+      { ...issue(2, '## Dependencies\n- #1'), ...completed },
+      issue(3, '## Dependencies\n- #2'),
+      issue(4),
+      { ...issue(5), ...completed }
+    ];
+    const byId = new Map(normalizeInventory(inventory(items)).items.map((item) => [item.number, item]));
+    expect(byId.get(1)?.available).toBe(false);
+    expect(byId.get(2)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(2)?.available).toBe(false);
+    expect(byId.get(3)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(4)?.blockers).toEqual([]);
+    expect(byId.get(5)?.available).toBe(true);
+  });
+
+  it('propagates a closed-not-planned or missing prerequisite through a join', () => {
+    const items = [
+      { ...issue(1), state: 'closed', stateReason: 'not_planned' },
+      issue(2, '## Dependencies\n- #999'),
+      issue(3, '## Dependencies\n- #1\n- #2'),
+      issue(4, '## Dependencies\n- #3'),
+      issue(5)
+    ];
+    const result = normalizeInventory(inventory(items));
+    const byId = new Map(result.items.map((item) => [item.number, item]));
+    expect(byId.get(3)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(4)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(5)?.blockers).toEqual([]);
+    expect(normalizeInventory(inventory([...items].reverse()))).toEqual(result);
+  });
+
+  it('handles a deep dependency chain without recursive traversal', () => {
+    const items = Array.from({ length: 10000 }, (_, index) =>
+      issue(index + 1, index === 0 ? 'Missing dependencies' : `## Dependencies\n- #${index}`));
+    const result = normalizeInventory(inventory(items));
+    expect(result.items[9999].blockers).toContain('blocked-prerequisite');
+  });
 });

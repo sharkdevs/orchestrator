@@ -47,7 +47,7 @@ structural conformance. Schema changes introducing unsupported keywords fail.
 Local semantic checks additionally reject self-dependencies, repeated
 dependency identities, duplicate skill IDs and invalid evidence producer/kind
 pairs. Schema-valid data can therefore still fail runtime validation.
-Actor authentication, scope/acceptance
+Missing prerequisites, actor authentication, scope/acceptance
 interpretation, reservations and trust require the later reconciler.
 
 Intake operates on explicitly complete, already-fetched synthetic inventories;
@@ -56,22 +56,23 @@ Recognized legacy dependency declarations are deliberately narrow: malformed,
 mixed prose, comments/fences with ambiguous syntax and unsupported links hold
 the item rather than imply an empty graph. Native references retain repository
 identity, and unsupported cross-repository prerequisites hold the item.
-Missing children and prerequisites block affected items. The inactive intake
-normalizer does not identify graph cycles or propagate blockers. The frontier
-policy independently requires prerequisite-topological completion, so
-unresolved cycles cannot be treated as completed, but it does not report cycle
-members or propagate cycle blockers into intake output. Existing managed
-ownership must not be treated as an unclaimed issue. The normalized `available`
-field is an unverified input observation, not proof for downstream admission.
+Missing children and prerequisites block affected items. Intake detects
+dependency cycles and propagates existing blockers to dependent items; a future
+scheduler must enforce these holds and verify dependency readiness. Existing
+managed ownership must not be treated as an unclaimed issue. The normalized
+`available` field is an unverified input observation, not proof for downstream
+admission.
 
 The inactive ready-frontier policy selects only unclaimed open leaves whose
 known prerequisites and required child work pass normalized completion checks.
-It sorts dependency-ready RA identifiers and suffixes before untagged issue
-numbers. Active planning, implementation, CI, review, repair and uncertain
-dispatch all consume one of at most three slots. Verified PRs waiting only for
-owner merge release a slot but keep their resource reservations. Unknown or
-empty footprints conflict conservatively; path reservations conflict on
-ancestor/descendant overlap and semantic keys compare case-insensitively.
+Its prerequisite-topological completion check independently prevents unresolved
+cycles from being treated as completed. It sorts dependency-ready RA identifiers
+and suffixes before untagged issue numbers. Active planning, implementation, CI,
+review, repair and uncertain dispatch all consume one of at most three slots.
+Verified PRs waiting only for owner merge release a slot but keep their resource
+reservations. Unknown or empty footprints conflict conservatively; path
+reservations conflict on ancestor/descendant overlap and semantic keys compare
+case-insensitively.
 
 This policy is a pure proposal, not durable coordination. It does not
 authenticate completion evidence, persist a reservation or claim, serialize

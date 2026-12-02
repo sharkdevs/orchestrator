@@ -126,6 +126,79 @@ function legacyDependencies(body, repository) {
   return ids.sort((a, b) => a - b);
 }
 
+/** @param {Item[]} items */
+function propagateGraphBlockers(items) {
+  const byId = new Map(items.map((item) => [item.number, item]));
+  /** @type {Map<number, number[]>} */
+  const dependents = new Map(items.map((item) => [item.number, []]));
+  for (const item of items) {
+    for (const id of item.prerequisites) {
+      dependents.get(id)?.push(item.number);
+    }
+  }
+
+  const visited = new Set();
+  /** @type {number[]} */
+  const finished = [];
+  for (const item of items) {
+    if (visited.has(item.number)) continue;
+    visited.add(item.number);
+    /** @type {{id: number, next: number}[]} */
+    const stack = [{ id: item.number, next: 0 }];
+    while (stack.length) {
+      const frame = stack[stack.length - 1];
+      const prerequisites = byId.get(frame.id)?.prerequisites ?? [];
+      if (frame.next === prerequisites.length) {
+        finished.push(frame.id);
+        stack.pop();
+        continue;
+      }
+      const next = prerequisites[frame.next++];
+      if (byId.has(next) && !visited.has(next)) {
+        visited.add(next);
+        stack.push({ id: next, next: 0 });
+      }
+    }
+  }
+
+  const assigned = new Set();
+  for (const id of finished.reverse()) {
+    if (assigned.has(id)) continue;
+    assigned.add(id);
+    const pending = [id];
+    const component = [];
+    while (pending.length) {
+      const current = /** @type {number} */ (pending.pop());
+      component.push(current);
+      for (const next of dependents.get(current) ?? []) {
+        if (!assigned.has(next)) {
+          assigned.add(next);
+          pending.push(next);
+        }
+      }
+    }
+    if (component.length > 1 || byId.get(id)?.prerequisites.includes(id)) {
+      for (const member of component) byId.get(member)?.blockers.push('dependency-cycle');
+    }
+  }
+
+  const blocked = new Set(items.filter((item) => item.blockers.length).map((item) => item.number));
+  const queue = [...blocked];
+  for (let i = 0; i < queue.length; i++) {
+    for (const id of dependents.get(queue[i]) ?? []) {
+      const item = /** @type {Item} */ (byId.get(id));
+      if (!item.blockers.includes('blocked-prerequisite')) item.blockers.push('blocked-prerequisite');
+      if (!blocked.has(id)) {
+        blocked.add(id);
+        queue.push(id);
+      }
+    }
+  }
+  for (const item of items) {
+    if (item.blockers.length) item.available = false;
+  }
+}
+
 /**
  * Normalize an already-fetched complete inventory. This function performs no
  * authentication, API pagination, evidence verification or dispatch.
@@ -179,5 +252,7 @@ export function normalizeInventory(inventory) {
       blockers
     };
   });
-  return { items: items.sort((a, b) => a.number - b.number) };
+  items.sort((a, b) => a.number - b.number);
+  propagateGraphBlockers(items);
+  return { items };
 }

@@ -15,10 +15,9 @@ The first PR implements this foundation only.
 Expand the conservative intake normalizer to cover actual paginated issue
 metadata, designated dependency sections, native links, child relationships,
 ownership and verified existing implementation evidence.
-Distinguish unknown metadata from explicitly empty dependencies. The frontier
-refuses to treat unresolved dependency cycles as completed, but explicit cycle
-diagnostics and blocker propagation through affected descendants remain to be
-integrated. Unrelated work should remain eligible.
+Distinguish unknown metadata from explicitly empty dependencies. Intake marks
+dependency cycles and propagates blockers to affected descendants without
+stopping unrelated work; scheduling must enforce those holds.
 
 The inactive frontier policy proposes dependency-ready work with a hard maximum
 of three active pipelines and conservative resource-reservation checks. It is
