@@ -147,17 +147,14 @@ async function requestJson(url, token, request, remaining) {
 }
 
 /**
- * Read native blocked-by identities, including external repositories. This is
- * not a consistent snapshot, complete inventory, or proof of readiness.
- * The token and returned identities must remain private.
  * @param {string} repository @param {number} number @param {string} token
- * @param {typeof fetch} request
+ * @param {typeof fetch} request @param {'dependencies/blocked_by' | 'sub_issues'} relationship
  * @returns {Promise<{issues: Array<{repository: string, number: number}>, pages: number}>}
  */
-export async function listBlockedBy(repository, number, token, request = globalThis.fetch) {
+async function listRelationships(repository, number, token, request, relationship) {
   validateConfiguration(repository, token, request);
   if (!Number.isSafeInteger(number) || number <= 0) fail('INVALID_CONFIGURATION');
-  const suffix = `/${number}/dependencies/blocked_by`;
+  const suffix = `/${number}/${relationship}`;
   /** @type {Array<{repository: string, number: number}>} */
   const issues = [];
   const identities = new Set();
@@ -188,6 +185,26 @@ export async function listBlockedBy(repository, number, token, request = globalT
     }
   }
   fail('PAGE_LIMIT');
+}
+
+/**
+ * Read native blocked-by identities, including external repositories. This is
+ * not a consistent snapshot, complete inventory, or proof of readiness.
+ * The token and returned identities must remain private.
+ * @param {string} repository @param {number} number @param {string} token @param {typeof fetch} request
+ */
+export async function listBlockedBy(repository, number, token, request = globalThis.fetch) {
+  return listRelationships(repository, number, token, request, 'dependencies/blocked_by');
+}
+
+/**
+ * Read native child identities, including external repositories. This is not
+ * a consistent snapshot, complete inventory, or proof of readiness.
+ * The token and returned identities must remain private.
+ * @param {string} repository @param {number} number @param {string} token @param {typeof fetch} request
+ */
+export async function listSubIssues(repository, number, token, request = globalThis.fetch) {
+  return listRelationships(repository, number, token, request, 'sub_issues');
 }
 
 /**
