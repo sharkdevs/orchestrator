@@ -30,9 +30,10 @@ Use `parseContract(kind, jsonText)` for bounded untrusted JSON parsing, or
 `assertContract(kind, value)` for an already-parsed plain JSON value.
 
 Intake accepts an explicitly complete, already-fetched inventory and never
-contacts GitHub. It preserves native prerequisite repository identities,
-existing ownership and explicit completion claims. Unsupported/ambiguous
-dependency prose, cross-repository links and missing references produce holds.
+contacts GitHub. It requires explicitly supplied native child references and
+preserves their repository identities, native prerequisites, ownership and
+explicit completion claims. Unsupported/ambiguous dependency prose,
+cross-repository links and missing references produce holds.
 The caller must authenticate source data, establish actual pagination and
 completion evidence, and respect every blocker. Normalization identifies
 dependency cycles and propagates blockers to affected descendants; it does not

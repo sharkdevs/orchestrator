@@ -15,7 +15,7 @@ function issue(number, title, body = '## Dependencies\n- None', state = 'open') 
   return {
     number, title, body, state,
     stateReason: state === 'closed' ? 'completed' : null,
-    nativePrerequisites: [], children: /** @type {number[]} */ ([]), ownership: 'unclaimed',
+    nativePrerequisites: [], nativeChildren: [], children: /** @type {number[]} */ ([]), ownership: 'unclaimed',
     completion: state === 'closed' ? 'confirmed' : 'unknown'
   };
 }
@@ -26,6 +26,36 @@ function items(issues) {
 }
 
 describe('ready frontier policy', () => {
+  it('holds a parent with external native children while independent work proceeds', () => {
+    const inventory = items([
+      { ...issue(1, '[RA-1] Parent'), nativeChildren: [{ repository: 'other/repo', number: 2 }] },
+      issue(2, '[RA-2] Independent')
+    ]);
+    const result = selectFrontier(inventory, [], {
+      footprints: [{ issueNumber: 2, paths: ['src/independent.mjs'], semantic: [] }]
+    });
+    expect(inventory[0].kind).toBe('parent');
+    expect(result.selected).toEqual([2]);
+    expect(result.decisions.find((entry) => entry.issueNumber === 1)?.status).toBe('held');
+    expect(() => selectFrontier([
+      { ...inventory[0], blockers: [] }, inventory[1]
+    ], [], { footprints: [] })).toThrow('INVALID_POLICY');
+  });
+
+  it('rejects inconsistent local native child records', () => {
+    const inventory = items([
+      { ...issue(1, '[RA-1] Parent'), nativeChildren: [{ repository: 'example/repo', number: 2 }] },
+      issue(2, '[RA-2] Child')
+    ]);
+    expect(() => selectFrontier([
+      { ...inventory[0], children: [] }, inventory[1]
+    ], [], { footprints: [] })).toThrow('INVALID_POLICY');
+    expect(() => selectFrontier([
+      { ...inventory[0], nativeChildren: [...inventory[0].nativeChildren, ...inventory[0].nativeChildren] },
+      inventory[1]
+    ], [], { footprints: [] })).toThrow('INVALID_POLICY');
+  });
+
   it('orders dependency-ready RA work first and lets untagged work follow', () => {
     const inventory = items([
       issue(20, '[RA-4b] Later suffix'),

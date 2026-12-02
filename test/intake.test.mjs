@@ -9,6 +9,7 @@ const issue = (number, body = '## Dependencies\n- None') => ({
   state: 'open',
   stateReason: null,
   nativePrerequisites: [],
+  nativeChildren: [],
   children: [],
   ownership: 'unclaimed',
   completion: 'unknown'
@@ -116,6 +117,50 @@ describe('intake inventory', () => {
 
     expect(result.items[2].nativePrerequisites).toEqual([{ repository: 'other/repo', number: 2 }]);
     expect(result.items[2].blockers).toContain('external-prerequisite');
+  });
+
+  it('unions local native children with legacy children and preserves external identities', () => {
+      const result = normalizeInventory(inventory([
+        { ...issue(1), children: [2], nativeChildren: [
+          { repository: 'EXAMPLE/REPO', number: 2 },
+          { repository: 'other/repo', number: 2 }
+        ] },
+        issue(2),
+        issue(3, '## Dependencies\n- #1')
+      ]));
+      const byId = new Map(result.items.map((item) => [item.number, item]));
+      expect(byId.get(1)).toMatchObject({
+        kind: 'parent', children: [2],
+        nativeChildren: [
+          { repository: 'example/repo', number: 2 },
+          { repository: 'other/repo', number: 2 }
+        ]
+      });
+      expect(byId.get(1)?.blockers).toContain('external-child');
+      expect(byId.get(3)?.blockers).toContain('blocked-prerequisite');
+      expect(byId.get(2)?.blockers).toEqual([]);
+  });
+
+  it('holds parents with missing or self native children and rejects unknown native children', () => {
+      const result = normalizeInventory(inventory([
+        { ...issue(1), nativeChildren: [{ repository: 'example/repo', number: 9 }] },
+        { ...issue(2), nativeChildren: [{ repository: 'example/repo', number: 2 }] }
+      ]));
+      expect(result.items[0].blockers).toContain('missing-child');
+      expect(result.items[1].blockers).toContain('self-child');
+      expect(result.items[1].blockers).toContain('dependency-cycle');
+      const missing = issue(3);
+      Reflect.deleteProperty(missing, 'nativeChildren');
+      expect(() => normalizeInventory(inventory([missing]))).toThrow(/invalid issue/i);
+  });
+
+  it('rejects a combined child set beyond the policy bound', () => {
+    const parent = {
+      ...issue(1),
+      children: Array.from({ length: 100 }, (_, index) => index + 2),
+      nativeChildren: [{ repository: 'example/repo', number: 102 }]
+    };
+    expect(() => normalizeInventory(inventory([parent]))).toThrow('Invalid issue inventory');
   });
 
   it('blocks malformed RA labels and accepts a bounded annotation after a link', () => {

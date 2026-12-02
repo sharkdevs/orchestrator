@@ -2,14 +2,14 @@
  * @typedef {{
  *   number: number, title: string, body: string, state: string,
  *   stateReason: string | null, nativePrerequisites: NativeReference[],
- *   children: number[], ownership: string, completion: string
+ *   nativeChildren: NativeReference[], children: number[], ownership: string, completion: string
  * }} Issue
  * @typedef {{repository: string, number: number}} NativeReference
  * @typedef {{number: number, suffix: string}} Rank
  * @typedef {{
- *   number: number, rank: Rank | null, state: 'open' | 'closed', kind: 'leaf' | 'parent',
+ *   repository: string, number: number, rank: Rank | null, state: 'open' | 'closed', kind: 'leaf' | 'parent',
  *   prerequisites: number[], nativePrerequisites: NativeReference[],
- *   children: number[], available: boolean, ownership: string, blockers: string[]
+ *   nativeChildren: NativeReference[], children: number[], available: boolean, ownership: string, blockers: string[]
  * }} Item
  * @typedef {{complete: boolean, repository: string, issues: Issue[]}} Inventory
  */
@@ -48,7 +48,7 @@ function validIssue(issue) {
     typeof issue.body === 'string' && issue.body.length <= 65536 &&
     ['open', 'closed'].includes(issue.state) &&
     (issue.stateReason === null || ['completed', 'not_planned', 'reopened'].includes(issue.stateReason)) &&
-    isNativeList(issue.nativePrerequisites) && isIdList(issue.children) &&
+    isNativeList(issue.nativePrerequisites) && isNativeList(issue.nativeChildren) && isIdList(issue.children) &&
     ['unclaimed', 'managed', 'external'].includes(issue.ownership) &&
     ['unknown', 'confirmed', 'partial'].includes(issue.completion);
 }
@@ -225,30 +225,40 @@ export function normalizeInventory(inventory) {
     })).sort((a, b) => a.repository.localeCompare(b.repository, 'en') || a.number - b.number);
     const native = nativeReferences.filter((reference) =>
       reference.repository === inventory.repository.toLowerCase()).map((reference) => reference.number);
+    const nativeChildren = issue.nativeChildren.map((reference) => ({
+      repository: reference.repository.toLowerCase(), number: reference.number
+    })).sort((a, b) => a.repository.localeCompare(b.repository, 'en') || a.number - b.number);
+    const localNativeChildren = nativeChildren.filter((reference) =>
+      reference.repository === inventory.repository.toLowerCase()).map((reference) => reference.number);
+    const children = [...new Set([...issue.children, ...localNativeChildren])].sort((a, b) => a - b);
+    if (children.length > 100) throw new Error('Invalid issue inventory');
     const blockers = [];
     const issueRank = rank(issue.title);
     if (/^\[RA-/i.test(issue.title) && issueRank === null) blockers.push('rank-invalid');
     if (legacy === null) blockers.push('dependencies-unknown');
     else if (native.length && JSON.stringify(legacy) !== JSON.stringify(native)) blockers.push('dependencies-conflict');
     if (native.length !== nativeReferences.length) blockers.push('external-prerequisite');
+    if (localNativeChildren.length !== nativeChildren.length) blockers.push('external-child');
     const prerequisites = [...new Set([...(legacy ?? []), ...native])].sort((a, b) => a - b);
     if (prerequisites.includes(issue.number)) blockers.push('self-dependency');
     if (prerequisites.some((id) => !known.has(id))) blockers.push('missing-prerequisite');
-    if (issue.children.some((id) => !known.has(id))) blockers.push('missing-child');
-    if (issue.children.includes(issue.number)) blockers.push('self-child');
+    if (children.some((id) => !known.has(id))) blockers.push('missing-child');
+    if (children.includes(issue.number)) blockers.push('self-child');
     if (issue.ownership === 'external') blockers.push('externally-owned');
     if (issue.state === 'closed' && issue.stateReason !== 'completed') blockers.push('closed-not-completed');
     if (issue.state === 'closed' && issue.completion !== 'confirmed') blockers.push('completion-unverified');
     const available = issue.completion === 'confirmed' && issue.state === 'closed' &&
       issue.stateReason === 'completed' && blockers.length === 0;
     return {
+      repository: inventory.repository.toLowerCase(),
       number: issue.number,
       rank: issueRank,
       state: /** @type {'open' | 'closed'} */ (issue.state),
-      kind: /** @type {'parent' | 'leaf'} */ (issue.children.length ? 'parent' : 'leaf'),
+      kind: /** @type {'parent' | 'leaf'} */ (children.length || nativeChildren.length ? 'parent' : 'leaf'),
       prerequisites,
       nativePrerequisites: nativeReferences,
-      children: [...issue.children].sort((a, b) => a - b),
+      nativeChildren,
+      children,
       available,
       ownership: issue.ownership,
       blockers
