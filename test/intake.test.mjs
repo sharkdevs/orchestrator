@@ -69,6 +69,23 @@ describe('intake inventory', () => {
     expect(byId.get(4)?.blockers).toEqual([]);
   });
 
+  it('holds unknown legacy children and affected dependents without discarding native children', () => {
+    const items = [
+      { ...issue(1), children: null, nativeChildren: [{ repository: 'example/repo', number: 2 }] },
+      issue(2),
+      issue(3, '## Dependencies\n- #1'),
+      issue(4),
+      { ...issue(5), children: null }
+    ];
+    const byId = new Map(normalizeInventory(inventory(items)).items.map((item) => [item.number, item]));
+    expect(byId.get(1)).toMatchObject({ kind: 'parent', children: [2] });
+    expect(byId.get(1)?.blockers).toContain('children-unknown');
+    expect(byId.get(3)?.blockers).toContain('blocked-prerequisite');
+    expect(byId.get(2)?.blockers).toEqual([]);
+    expect(byId.get(4)?.blockers).toEqual([]);
+    expect(byId.get(5)?.blockers).toContain('children-unknown');
+  });
+
   it('treats a closed duplicate as uncompleted even with a completion claim', () => {
     const result = normalizeInventory(inventory([
       { ...issue(1), state: 'closed', stateReason: 'duplicate', completion: 'confirmed' },

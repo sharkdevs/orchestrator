@@ -37,7 +37,10 @@ preserves their repository identities, native prerequisites, ownership and
 explicit completion claims. Unsupported/ambiguous dependency prose,
 cross-repository links and missing references produce holds.
 Null issue bodies hold the affected dependency graph rather than becoming an
-empty declaration. A closed duplicate does not establish completion.
+empty declaration. A null legacy child list likewise holds the affected issue
+and its dependents while preserving known native children. Its `kind` reflects
+known links only; consumers must honor blockers rather than infer an empty child
+set from `kind`. A closed duplicate does not establish completion.
 The caller must authenticate source data, establish actual pagination and
 completion evidence, and respect every blocker. Normalization identifies
 dependency cycles and propagates blockers to affected descendants; it does not
