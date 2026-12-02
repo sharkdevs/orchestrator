@@ -295,3 +295,34 @@ export async function listIssueIdentities(repository, token, request = globalThi
   }
   fail('PAGE_LIMIT');
 }
+
+/**
+ * Read private token-scoped run metadata without interpreting it as evidence.
+ * The run's head SHA is not necessarily the PR head or its tested merge commit.
+ * @param {string} repository @param {number} runId @param {string} token @param {typeof fetch} request
+ * @returns {Promise<{id: number, workflowId: number, attempt: number, headSha: string,
+ *   event: string, status: string, conclusion: string | null}>}
+ */
+export async function getWorkflowRun(repository, runId, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(runId) || runId <= 0) fail('INVALID_CONFIGURATION');
+  const url = `https://api.github.com/repos/${repository}/actions/runs/${runId}`;
+  const { value } = await requestJson(url, token, request, PAGE_BYTES);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('INVALID_RESPONSE');
+  const run = /** @type {Record<string, unknown>} */ (value);
+  if (run.id !== runId || !Number.isSafeInteger(run.workflow_id) || Number(run.workflow_id) <= 0 ||
+      !Number.isSafeInteger(run.run_attempt) || Number(run.run_attempt) <= 0 ||
+      typeof run.head_sha !== 'string' || !/^[a-f0-9]{40}$/i.test(run.head_sha) ||
+      typeof run.event !== 'string' || !/^[a-z0-9_]{1,50}$/.test(run.event) ||
+      typeof run.status !== 'string' ||
+      !['queued', 'in_progress', 'completed', 'waiting', 'requested', 'pending'].includes(run.status) ||
+      (run.conclusion !== null && (typeof run.conclusion !== 'string' ||
+        !['action_required', 'cancelled', 'failure', 'neutral', 'skipped', 'stale',
+          'startup_failure', 'success', 'timed_out'].includes(run.conclusion))) ||
+      ((run.status === 'completed') !== (run.conclusion !== null))) fail('INVALID_RESPONSE');
+  return {
+    id: runId, workflowId: /** @type {number} */ (run.workflow_id),
+    attempt: /** @type {number} */ (run.run_attempt), headSha: run.head_sha.toLowerCase(),
+    event: run.event, status: run.status, conclusion: /** @type {string | null} */ (run.conclusion)
+  };
+}
