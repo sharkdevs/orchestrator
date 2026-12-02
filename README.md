@@ -22,6 +22,7 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - Bounded read-only issue identity, single-issue detail, native blocked-by and
   sub-issue relationship projections.
 - An inactive structural evaluator for current-binding evidence claims.
+- Pure intent-record transitions for preparation, uncertainty and confirmation.
 
 Validation and normalization check structure and local relationships, **not authenticity,
 readiness or permission to act**. There is no integrated authenticated API
@@ -51,6 +52,11 @@ The evidence evaluator checks already-parsed synthetic claims for the complete
 binding and required successful evidence kinds. It does not authenticate
 producers, outcomes, findings, source runs or serialization, and a complete
 result is not readiness or permission to act.
+
+Intent transitions do not persist records, serialize writers, send requests or
+verify postconditions. Persist the prepared and uncertain states before remote
+side effects, reconcile authoritative results, and never retry an uncertain
+operation blindly. These helpers alone cannot provide exactly-once execution.
 
 The relationship readers preserve repository identity, including external
 references, and their output is private. They do not retrieve legacy
