@@ -22,7 +22,7 @@ function pageUrl(repository, page, after) {
   return after === null ? base : `${base}&after=${encodeURIComponent(after)}`;
 }
 
-/** @param {string | null} link @param {string} repository @param {number} current @param {string} suffix @param {'issues' | 'pulls'} root */
+/** @param {string | null} link @param {string} repository @param {number} current @param {string} suffix @param {'issues' | 'pulls' | 'actions'} root */
 function nextPage(link, repository, current, suffix = '', root = 'issues') {
   if (link === null) return null;
   if (link.length > 8192) fail('INVALID_PAGINATION');
@@ -427,4 +427,61 @@ export async function getWorkflowRun(repository, runId, token, request = globalT
     attempt: /** @type {number} */ (run.run_attempt), headSha: run.head_sha.toLowerCase(),
     event: run.event, status: run.status, conclusion: /** @type {string | null} */ (run.conclusion)
   };
+}
+
+/**
+ * Read private token-scoped job metadata for one attempt, not a stable
+ * snapshot, proof of the current attempt, PR/base linkage or readiness.
+ * @param {string} repository @param {number} runId @param {number} attempt @param {string} token @param {typeof fetch} request
+ * @returns {Promise<{jobs: Array<{id: number, runId: number, attempt: number, headSha: string,
+ *   name: string, status: string, conclusion: string | null}>, pages: number}>}
+ */
+export async function listWorkflowJobs(repository, runId, attempt, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(runId) || runId <= 0 ||
+      !Number.isSafeInteger(attempt) || attempt <= 0) fail('INVALID_CONFIGURATION');
+  const suffix = `/runs/${runId}/attempts/${attempt}/jobs`;
+  /** @type {Array<{id: number, runId: number, attempt: number, headSha: string,
+   *   name: string, status: string, conclusion: string | null}>} */
+  const jobs = [];
+  const ids = new Set();
+  let totalBytes = 0;
+  /** @type {number | null} */
+  let totalCount = null;
+  for (let page = 1; page <= PAGE_LIMIT; page++) {
+    const url = `https://api.github.com/repos/${repository}/actions${suffix}?per_page=100&page=${page}`;
+    const parsed = await requestJson(url, token, request, TOTAL_BYTES - totalBytes);
+    totalBytes += parsed.bytes;
+    if (!parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) fail('INVALID_RESPONSE');
+    const data = /** @type {Record<string, unknown>} */ (parsed.value);
+    if (!Number.isSafeInteger(data.total_count) || Number(data.total_count) < 0 ||
+        !Array.isArray(data.jobs) || data.jobs.length > 100) fail('INVALID_RESPONSE');
+    if (Number(data.total_count) > 1000) fail('RESPONSE_LIMIT');
+    if (totalCount !== null && totalCount !== data.total_count) fail('INCOMPLETE_PAGINATION');
+    totalCount = /** @type {number} */ (data.total_count);
+    for (const job of data.jobs) {
+      if (!job || typeof job !== 'object' || Array.isArray(job) ||
+          !Number.isSafeInteger(job.id) || job.id <= 0 || ids.has(job.id) ||
+          job.run_id !== runId || job.run_attempt !== attempt ||
+          typeof job.head_sha !== 'string' || !/^[a-f0-9]{40}$/i.test(job.head_sha) ||
+          typeof job.name !== 'string' || job.name.length < 1 || job.name.length > 200 ||
+          typeof job.status !== 'string' ||
+          !['queued', 'in_progress', 'completed', 'waiting', 'requested', 'pending'].includes(job.status) ||
+          (job.conclusion !== null && (typeof job.conclusion !== 'string' ||
+            !['action_required', 'cancelled', 'failure', 'neutral', 'skipped', 'stale',
+              'startup_failure', 'success', 'timed_out'].includes(job.conclusion))) ||
+          ((job.status === 'completed') !== (job.conclusion !== null))) fail('INVALID_RESPONSE');
+      ids.add(job.id);
+      jobs.push({ id: job.id, runId, attempt, headSha: job.head_sha.toLowerCase(),
+        name: job.name, status: job.status, conclusion: job.conclusion });
+    }
+    if (jobs.length > totalCount) fail('INCOMPLETE_PAGINATION');
+    const next = nextPage(parsed.response.headers.get('link'), repository, page, suffix, 'actions');
+    if (!next) {
+      if (jobs.length !== totalCount) fail('INCOMPLETE_PAGINATION');
+      return { jobs, pages: page };
+    }
+    if (jobs.length >= totalCount) fail('INCOMPLETE_PAGINATION');
+  }
+  fail('PAGE_LIMIT');
 }

@@ -135,5 +135,12 @@ The caller must establish the authoritative current run and attempt. This does
 not authenticate claims, prove the tested PR/base or authorize action. Pass
 only freshly parsed JSON data, not proxies or other executable objects.
 
+The workflow-attempt job reader returns token-scoped private metadata. It fails
+closed when attempt identity or pagination is incomplete and is not a stable
+snapshot, current-attempt proof, provenance, PR/base linkage or readiness.
+An unknown job status or conclusion fails closed.
+Partial reruns may not include jobs from earlier attempts; missing required
+jobs must not be interpreted as success.
+
 No open-source license has been selected yet; public visibility is not a
 license grant. Third-party skill contents are not bundled.
