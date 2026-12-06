@@ -116,4 +116,19 @@ describe('bounded issue timeline pull references', () => {
         .rejects.toThrow(error);
     }
   });
+
+  it('enforces page and response byte budgets', async () => {
+    let calls = 0;
+    /** @type {typeof fetch} */
+    const request = async () => {
+      calls++;
+      return response([], calls, `<${pageUrl(calls + 1)}>; rel="next"`);
+    };
+    await expect(listTimelinePullReferences('example/synthetic', 12, 'synthetic-token', request))
+      .rejects.toThrow('PAGE_LIMIT');
+    expect(calls).toBe(100);
+    await expect(listTimelinePullReferences('example/synthetic', 12, 'synthetic-token',
+      mock([response([{ event: 'commented', body: 'x'.repeat(1_000_000) }])])))
+      .rejects.toThrow('RESPONSE_LIMIT');
+  });
 });
