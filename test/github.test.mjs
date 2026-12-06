@@ -40,6 +40,8 @@ describe('bounded issue identity reader', () => {
     expect(JSON.stringify(result)).not.toContain('synthetic-token');
     expect(mock.calls[0].url).toBe(pageUrl(1));
     expect(mock.calls[0].init.redirect).toBe('error');
+    expect(mock.calls[0].init).not.toHaveProperty('body');
+    expect(mock.calls[0].init.headers).not.toHaveProperty('content-type');
   });
 
   describe('bounded issue detail reader', () => {

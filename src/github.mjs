@@ -114,20 +114,22 @@ async function readJson(response, remaining) {
 }
 
 /**
- * @param {string} url @param {string} token @param {typeof fetch} request @param {number} remaining
+ * @param {string} url @param {string} token @param {typeof fetch} request @param {number} remaining @param {string} [body]
  * @returns {Promise<{response: Response, value: unknown, bytes: number}>}
  */
-async function requestJson(url, token, request, remaining) {
+async function requestJson(url, token, request, remaining, body) {
   let response;
   try {
     response = await request(url, {
-      method: 'GET',
+      method: body === undefined ? 'GET' : 'POST',
       redirect: 'error',
       headers: {
         accept: 'application/vnd.github+json',
         authorization: `Bearer ${token}`,
-        'x-github-api-version': '2022-11-28'
+        'x-github-api-version': '2022-11-28',
+        ...(body === undefined ? {} : { 'content-type': 'application/json' })
       },
+      ...(body === undefined ? {} : { body }),
       signal: globalThis.AbortSignal.timeout(15_000)
     });
   } catch {
@@ -207,6 +209,110 @@ export async function listBlockedBy(repository, number, token, request = globalT
  */
 export async function listSubIssues(repository, number, token, request = globalThis.fetch) {
   return listRelationships(repository, number, token, request, 'sub_issues');
+}
+
+const CLOSING_PULL_QUERY = `query ClosingPullRequests($owner: String!, $repo: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $repo) {
+    nameWithOwner
+    issue(number: $number) {
+      number
+      closedByPullRequestsReferences(first: 100, after: $after, includeClosedPrs: true) {
+        totalCount
+        pageInfo { hasNextPage endCursor }
+        nodes { number repository { nameWithOwner } }
+      }
+    }
+  }
+}`;
+
+/** @param {unknown} cursor */
+function validCursor(cursor) {
+  if (cursor === null) return true;
+  if (typeof cursor !== 'string' || cursor.length === 0 || cursor.length > 2048) return false;
+  for (const char of cursor) {
+    const code = char.codePointAt(0);
+    if (code === undefined || code < 32 || (code >= 127 && code <= 159) ||
+        (code >= 0xd800 && code <= 0xdfff)) return false;
+  }
+  return true;
+}
+
+/**
+ * Read private native closing-PR references, not a stable snapshot, complete
+ * implementation evidence, or readiness proof. Never publish the output.
+ * @param {string} repository @param {number} number @param {string} token @param {typeof fetch} request
+ * @returns {Promise<{pulls: Array<{repository: string, number: number}>, pages: number}>}
+ */
+export async function listClosingPullRequests(repository, number, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(number) || number <= 0 || number > 2147483647) fail('INVALID_CONFIGURATION');
+  const [owner, repo] = repository.split('/');
+  /** @type {Array<{repository: string, number: number}>} */
+  const pulls = [];
+  const identities = new Set();
+  const cursors = new Set();
+  /** @type {string | null} */
+  let after = null;
+  /** @type {number | null} */
+  let totalCount = null;
+  let totalBytes = 0;
+  for (let page = 1; page <= PAGE_LIMIT; page++) {
+    const body = JSON.stringify({ query: CLOSING_PULL_QUERY, variables: { owner, repo, number, after } });
+    const parsed = await requestJson('https://api.github.com/graphql', token, request, TOTAL_BYTES - totalBytes, body);
+    totalBytes += parsed.bytes;
+    if (!parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) fail('INVALID_RESPONSE');
+    const value = /** @type {{data?: {repository?: {nameWithOwner?: unknown, issue?: {
+     * number?: unknown, closedByPullRequestsReferences?: {totalCount?: unknown, nodes?: unknown,
+     * pageInfo?: {hasNextPage?: unknown, endCursor?: unknown}}}}}}} */ (parsed.value);
+    if (Object.hasOwn(value, 'errors')) {
+      const errors = /** @type {{errors?: unknown}} */ (value).errors;
+      if (Array.isArray(errors) && errors.some((error) =>
+        error && typeof error === 'object' && !Array.isArray(error) && error.type === 'RATE_LIMITED')) {
+        fail('RATE_LIMITED');
+      }
+      fail('GRAPHQL_ERROR');
+    }
+    const target = value.data?.repository;
+    const issue = target?.issue;
+    const connection = issue?.closedByPullRequestsReferences;
+    if (!target || typeof target !== 'object' || Array.isArray(target) ||
+        typeof target.nameWithOwner !== 'string' ||
+        target.nameWithOwner.toLowerCase() !== repository.toLowerCase() ||
+        !issue || typeof issue !== 'object' || Array.isArray(issue) || issue.number !== number ||
+        !connection || typeof connection !== 'object' || Array.isArray(connection) ||
+        typeof connection.totalCount !== 'number' || !Number.isSafeInteger(connection.totalCount) ||
+        connection.totalCount < 0 ||
+        connection.totalCount > PAGE_LIMIT * 100 || !Array.isArray(connection.nodes) ||
+        connection.nodes.length > 100 || !connection.pageInfo ||
+        typeof connection.pageInfo !== 'object' || Array.isArray(connection.pageInfo) ||
+        typeof connection.pageInfo.hasNextPage !== 'boolean' ||
+        !validCursor(connection.pageInfo.endCursor)) fail('INVALID_RESPONSE');
+    if (totalCount !== null && totalCount !== connection.totalCount) fail('INVALID_RESPONSE');
+    totalCount = connection.totalCount;
+    for (const node of connection.nodes) {
+      const name = node?.repository?.nameWithOwner;
+      if (!node || typeof node !== 'object' || Array.isArray(node) ||
+          !Number.isSafeInteger(node.number) || node.number <= 0 || typeof name !== 'string' ||
+          name.length > 200 || !/^[a-z0-9_-][a-z0-9_.-]*\/[a-z0-9_-][a-z0-9_.-]*$/i.test(name)) {
+        fail('INVALID_RESPONSE');
+      }
+      const item = { repository: name.toLowerCase(), number: node.number };
+      const key = `${item.repository}#${item.number}`;
+      if (identities.has(key)) fail('INVALID_RESPONSE');
+      identities.add(key);
+      pulls.push(item);
+    }
+    if (!connection.pageInfo.hasNextPage) {
+      if (pulls.length !== totalCount) fail('INVALID_RESPONSE');
+      return { pulls, pages: page };
+    }
+    const cursor = connection.pageInfo.endCursor;
+    if (!connection.nodes.length || typeof cursor !== 'string' ||
+        cursors.has(cursor) || pulls.length >= totalCount) fail('INVALID_RESPONSE');
+    cursors.add(cursor);
+    after = cursor;
+  }
+  fail('PAGE_LIMIT');
 }
 
 /**
