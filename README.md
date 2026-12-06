@@ -22,6 +22,7 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - Bounded read-only issue identity, single-issue detail, native blocked-by and
   sub-issue relationship projections.
 - An inactive structural evaluator for current-binding evidence claims.
+- A side-effect-free synthetic dry-run composition of intake and frontier.
 - Pure intent-record transitions for preparation, uncertainty and confirmation.
 
 Validation and normalization check structure and local relationships, **not authenticity,
@@ -37,7 +38,10 @@ preserves their repository identities, native prerequisites, ownership and
 explicit completion claims. Unsupported/ambiguous dependency prose,
 cross-repository links and missing references produce holds.
 Null issue bodies hold the affected dependency graph rather than becoming an
-empty declaration. A closed duplicate does not establish completion.
+empty declaration. A null legacy child list likewise holds the affected issue
+and its dependents while preserving known native children. Its `kind` reflects
+known links only; consumers must honor blockers rather than infer an empty child
+set from `kind`. A closed duplicate does not establish completion.
 The caller must authenticate source data, establish actual pagination and
 completion evidence, and respect every blocker. Normalization identifies
 dependency cycles and propagates blockers to affected descendants; it does not
@@ -48,6 +52,10 @@ never log or publish its result. A missing body remains `null`, not an empty
 dependency declaration. The projection is not a complete inventory, a
 transactional snapshot, proof of ownership or authorization to act.
 
+The PR-detail reader returns private head and base identities and revisions;
+never log or publish them. Its projection does not prove issue linkage, CI,
+review, ownership, readiness or authorization to act.
+
 The review reader returns token-scoped private reviewer and revision metadata;
 never publish it. A full final page without a next link is held as incomplete.
 It does not retrieve findings or prove independence, review completion,
@@ -57,6 +65,11 @@ The evidence evaluator checks already-parsed synthetic claims for the complete
 binding and required successful evidence kinds. It does not authenticate
 producers, outcomes, findings, source runs or serialization, and a complete
 result is not readiness or permission to act.
+
+Dry-run decisions contain private issue identities and must not be published.
+Dry-run checks a supplied control and honors pause, but does not authenticate
+inventory, reservations or completion, enforce spending limits, persist claims,
+send requests or authorize dispatch.
 
 Intent transitions do not persist records, serialize writers, send requests or
 verify postconditions. Persist the prepared and uncertain states before remote
@@ -108,6 +121,15 @@ The configuration example is synthetic and paused; it does not approve any
 spending or enable execution. The empty skill catalog installs nothing.
 The empty routing example suggests no skills; a suggestion does not prove that
 the skill is approved, present, safe, loaded or usable in the cloud.
+
+The synthetic CI-claim evaluator checks a supplied run and complete job-list
+claim against supplied required jobs, selected run/attempt and revision. Every
+job, including an optional job, must include `headSha` and claim the same run,
+attempt and revision. Hexadecimal revision comparisons ignore case.
+Skipped required jobs fail; revisions currently require 40 hexadecimal digits.
+The caller must establish the authoritative current run and attempt. This does
+not authenticate claims, prove the tested PR/base or authorize action. Pass
+only freshly parsed JSON data, not proxies or other executable objects.
 
 No open-source license has been selected yet; public visibility is not a
 license grant. Third-party skill contents are not bundled.

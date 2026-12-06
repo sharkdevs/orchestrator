@@ -298,6 +298,59 @@ export async function listIssueIdentities(repository, token, request = globalThi
 }
 
 /**
+ * Read private PR revision metadata only. It does not prove issue linkage,
+ * readiness, review, CI, branch ownership or permission to act.
+ * @param {string} repository @param {number} number @param {string} token @param {typeof fetch} request
+ * @returns {Promise<{number: number, state: string, draft: boolean, merged: boolean,
+ *   head: {ref: string, sha: string, repository: string | null},
+ *   base: {ref: string, sha: string, repository: string}}>}
+ */
+export async function getPullRequestDetails(repository, number, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(number) || number <= 0) fail('INVALID_CONFIGURATION');
+  const url = `https://api.github.com/repos/${repository}/pulls/${number}`;
+  const { value } = await requestJson(url, token, request, PAGE_BYTES);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('INVALID_RESPONSE');
+  const pr = /** @type {Record<string, unknown>} */ (value);
+  if (pr.number !== number || typeof pr.state !== 'string' ||
+      !['open', 'closed'].includes(pr.state) || typeof pr.draft !== 'boolean' ||
+      (pr.merged_at !== null && (typeof pr.merged_at !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(pr.merged_at) ||
+        !Number.isFinite(Date.parse(pr.merged_at)) ||
+        new Date(pr.merged_at).toISOString() !== pr.merged_at.replace('Z', '.000Z'))) ||
+      (pr.state === 'open' && pr.merged_at !== null)) fail('INVALID_RESPONSE');
+
+  /** @param {unknown} value @param {boolean} allowDeletedRepository */
+  function revision(value, allowDeletedRepository) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) fail('INVALID_RESPONSE');
+    const revision = /** @type {Record<string, unknown>} */ (value);
+    if (typeof revision.ref !== 'string' || revision.ref.length === 0 || revision.ref.length > 1024 ||
+        [...revision.ref].some((char) => char.charCodeAt(0) <= 32 || char.charCodeAt(0) === 127) ||
+        /[~^:?*\\[]/.test(revision.ref) || revision.ref.includes('..') ||
+        revision.ref.includes('@{') || revision.ref === '@' ||
+        revision.ref.split('/').some((part) => !part || part.startsWith('.') || part.endsWith('.lock')) ||
+        revision.ref.endsWith('.') || typeof revision.sha !== 'string' ||
+        !/^[a-f0-9]{40}$/i.test(revision.sha)) fail('INVALID_RESPONSE');
+    if (revision.repo === null && allowDeletedRepository) {
+      return { ref: revision.ref, sha: revision.sha.toLowerCase(), repository: null };
+    }
+    if (!revision.repo || typeof revision.repo !== 'object' || Array.isArray(revision.repo)) {
+      fail('INVALID_RESPONSE');
+    }
+    const repo = /** @type {Record<string, unknown>} */ (revision.repo);
+    if (typeof repo.full_name !== 'string' || repo.full_name.length > 200 ||
+        !/^[a-z0-9_-][a-z0-9_.-]*\/[a-z0-9_-][a-z0-9_.-]*$/i.test(repo.full_name)) {
+      fail('INVALID_RESPONSE');
+    }
+    return { ref: revision.ref, sha: revision.sha.toLowerCase(), repository: repo.full_name.toLowerCase() };
+  }
+  const head = revision(pr.head, true);
+  const base = revision(pr.base, false);
+  if (base.repository !== repository.toLowerCase()) fail('INVALID_RESPONSE');
+  return { number, state: pr.state, draft: pr.draft, merged: pr.merged_at !== null, head, base };
+}
+
+/**
  * Read token-scoped private review metadata; this does not authenticate independence,
  * establish resolved findings, or prove current-head readiness.
  * @param {string} repository @param {number} number @param {string} token @param {typeof fetch} request
