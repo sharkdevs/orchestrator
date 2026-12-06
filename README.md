@@ -102,6 +102,15 @@ as completed, but it does not report cycle members or propagate cycle blockers.
 It does not persist ownership or reservations atomically and is not a scheduler,
 lock or authorization to dispatch.
 
+The inactive issue-observation helper combines detail and native relationships
+and re-reads detail to detect some intervening changes. It fails on an exhausted
+request budget, incomplete reads or changed detail, but cannot detect every
+relationship race or a change that reverts between reads, and is not a
+consistent snapshot or complete inventory. It allows at most 20 requests;
+each response is bounded to 1 MB by the underlying reader. It does not infer
+ownership, legacy children, completion or readiness. Its output is private and
+must not be logged or published.
+
 ```js
 import { assertContract } from './src/contract.mjs';
 
