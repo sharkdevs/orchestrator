@@ -5,7 +5,7 @@ const endpoint = 'https://api.github.com/graphql';
 /** @param {number} number @param {string} [repository] */
 const pull = (number, repository = 'example/synthetic') => ({ number, repository: { nameWithOwner: repository } });
 /** @param {unknown[]} nodes @param {number} totalCount @param {boolean} hasNextPage @param {string | null} endCursor */
-function data(nodes, totalCount, hasNextPage = false, endCursor = null) {
+function data(nodes, totalCount, hasNextPage = false, endCursor = nodes.length ? 'final-cursor' : null) {
   return { data: { repository: { nameWithOwner: 'example/synthetic', issue: { number: 12,
     closedByPullRequestsReferences: { nodes, totalCount, pageInfo: { hasNextPage, endCursor } }
   } } } };
@@ -53,7 +53,10 @@ describe('bounded native closing PR reader', () => {
     expect(result.pulls).toHaveLength(2);
     expect(result.pages).toBe(2);
     expect(JSON.parse(String(stub.calls[1].init?.body)).variables.after).toBe('cursor-1');
-    for (const second of [data([pull(1)], 2), data([pull(2)], 3), data([pull(2)], 2, true, 'cursor-1')]) {
+    for (const second of [
+      data([pull(1)], 2), data([pull(2)], 3), data([pull(2)], 2, true, 'cursor-1'),
+      data([pull(2)], 2, false, 'cursor-1')
+    ]) {
       await expect(listClosingPullRequests('example/synthetic', 12, 'synthetic-token',
         mock([response(data([pull(1)], 2, true, 'cursor-1')), response(second)]).request))
         .rejects.toThrow('INVALID_RESPONSE');
@@ -65,6 +68,7 @@ describe('bounded native closing PR reader', () => {
       { value: { errors: [{ message: 'SYNTHETIC_PRIVATE_SENTINEL' }], ...data([], 0) }, error: 'GRAPHQL_ERROR' },
       ...[{ data: { repository: null } }, data([null], 1), data([pull(0)], 1),
         data([pull(1)], 2), data([], 1, true, null),
+        data([pull(1)], 1, false, null), data([], 0, false, 'cursor'),
         { data: { repository: { nameWithOwner: 'other/repo', issue: { number: 12 } } } }]
         .map((value) => ({ value, error: 'INVALID_RESPONSE' }))
     ]) {

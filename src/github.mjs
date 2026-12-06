@@ -302,13 +302,16 @@ export async function listClosingPullRequests(repository, number, token, request
       identities.add(key);
       pulls.push(item);
     }
+    const cursor = connection.pageInfo.endCursor;
+    if ((connection.nodes.length > 0 && typeof cursor !== 'string') ||
+        (connection.nodes.length === 0 && cursor !== null) ||
+        (typeof cursor === 'string' && cursors.has(cursor))) fail('INVALID_RESPONSE');
     if (!connection.pageInfo.hasNextPage) {
       if (pulls.length !== totalCount) fail('INVALID_RESPONSE');
       return { pulls, pages: page };
     }
-    const cursor = connection.pageInfo.endCursor;
     if (!connection.nodes.length || typeof cursor !== 'string' ||
-        cursors.has(cursor) || pulls.length >= totalCount) fail('INVALID_RESPONSE');
+        pulls.length >= totalCount) fail('INVALID_RESPONSE');
     cursors.add(cursor);
     after = cursor;
   }
