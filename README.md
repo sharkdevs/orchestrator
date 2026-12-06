@@ -69,6 +69,13 @@ never publish it. A full final page without a next link is held as incomplete.
 It does not retrieve findings or prove independence, review completion,
 readiness or permission to act.
 
+The native closing-PR reader uses a fixed GraphQL query and includes closed
+PRs. Its repository-qualified results are private, may depend on token
+visibility, and are not a stable snapshot or exhaustive implementation or
+acceptance evidence. Inaccessible or inconsistent nodes/counts fail the read;
+this fail-closed behavior has not been validated with private-token fixtures.
+It never follows returned repository references.
+
 The workflow-run reader returns token-scoped private metadata; never publish it.
 It does not prove which PR or base was tested, enumerate required jobs,
 authenticate the workflow's provenance, or establish readiness.
