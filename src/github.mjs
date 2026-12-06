@@ -22,7 +22,7 @@ function pageUrl(repository, page, after) {
   return after === null ? base : `${base}&after=${encodeURIComponent(after)}`;
 }
 
-/** @param {string | null} link @param {string} repository @param {number} current @param {string} suffix @param {'issues' | 'actions'} root */
+/** @param {string | null} link @param {string} repository @param {number} current @param {string} suffix @param {'issues' | 'pulls' | 'actions'} root */
 function nextPage(link, repository, current, suffix = '', root = 'issues') {
   if (link === null) return null;
   if (link.length > 8192) fail('INVALID_PAGINATION');
@@ -295,6 +295,138 @@ export async function listIssueIdentities(repository, token, request = globalThi
     after = next.after;
   }
   fail('PAGE_LIMIT');
+}
+
+/**
+ * Read private PR revision metadata only. It does not prove issue linkage,
+ * readiness, review, CI, branch ownership or permission to act.
+ * @param {string} repository @param {number} number @param {string} token @param {typeof fetch} request
+ * @returns {Promise<{number: number, state: string, draft: boolean, merged: boolean,
+ *   head: {ref: string, sha: string, repository: string | null},
+ *   base: {ref: string, sha: string, repository: string}}>}
+ */
+export async function getPullRequestDetails(repository, number, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(number) || number <= 0) fail('INVALID_CONFIGURATION');
+  const url = `https://api.github.com/repos/${repository}/pulls/${number}`;
+  const { value } = await requestJson(url, token, request, PAGE_BYTES);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('INVALID_RESPONSE');
+  const pr = /** @type {Record<string, unknown>} */ (value);
+  if (pr.number !== number || typeof pr.state !== 'string' ||
+      !['open', 'closed'].includes(pr.state) || typeof pr.draft !== 'boolean' ||
+      (pr.merged_at !== null && (typeof pr.merged_at !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(pr.merged_at) ||
+        !Number.isFinite(Date.parse(pr.merged_at)) ||
+        new Date(pr.merged_at).toISOString() !== pr.merged_at.replace('Z', '.000Z'))) ||
+      (pr.state === 'open' && pr.merged_at !== null)) fail('INVALID_RESPONSE');
+
+  /** @param {unknown} value @param {boolean} allowDeletedRepository */
+  function revision(value, allowDeletedRepository) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) fail('INVALID_RESPONSE');
+    const revision = /** @type {Record<string, unknown>} */ (value);
+    if (typeof revision.ref !== 'string' || revision.ref.length === 0 || revision.ref.length > 1024 ||
+        [...revision.ref].some((char) => char.charCodeAt(0) <= 32 || char.charCodeAt(0) === 127) ||
+        /[~^:?*\\[]/.test(revision.ref) || revision.ref.includes('..') ||
+        revision.ref.includes('@{') || revision.ref === '@' ||
+        revision.ref.split('/').some((part) => !part || part.startsWith('.') || part.endsWith('.lock')) ||
+        revision.ref.endsWith('.') || typeof revision.sha !== 'string' ||
+        !/^[a-f0-9]{40}$/i.test(revision.sha)) fail('INVALID_RESPONSE');
+    if (revision.repo === null && allowDeletedRepository) {
+      return { ref: revision.ref, sha: revision.sha.toLowerCase(), repository: null };
+    }
+    if (!revision.repo || typeof revision.repo !== 'object' || Array.isArray(revision.repo)) {
+      fail('INVALID_RESPONSE');
+    }
+    const repo = /** @type {Record<string, unknown>} */ (revision.repo);
+    if (typeof repo.full_name !== 'string' || repo.full_name.length > 200 ||
+        !/^[a-z0-9_-][a-z0-9_.-]*\/[a-z0-9_-][a-z0-9_.-]*$/i.test(repo.full_name)) {
+      fail('INVALID_RESPONSE');
+    }
+    return { ref: revision.ref, sha: revision.sha.toLowerCase(), repository: repo.full_name.toLowerCase() };
+  }
+  const head = revision(pr.head, true);
+  const base = revision(pr.base, false);
+  if (base.repository !== repository.toLowerCase()) fail('INVALID_RESPONSE');
+  return { number, state: pr.state, draft: pr.draft, merged: pr.merged_at !== null, head, base };
+}
+
+/**
+ * Read token-scoped private review metadata; this does not authenticate independence,
+ * establish resolved findings, or prove current-head readiness.
+ * @param {string} repository @param {number} number @param {string} token @param {typeof fetch} request
+ * @returns {Promise<{reviews: Array<{id: number, state: string, commitId: string | null,
+ *   reviewer: {id: number, login: string} | null}>, pages: number}>}
+ */
+export async function listPullRequestReviews(repository, number, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(number) || number <= 0) fail('INVALID_CONFIGURATION');
+  /** @type {Array<{id: number, state: string, commitId: string | null,
+   *   reviewer: {id: number, login: string} | null}>} */
+  const reviews = [];
+  const ids = new Set();
+  let totalBytes = 0;
+  for (let page = 1; page <= PAGE_LIMIT; page++) {
+    const url = `https://api.github.com/repos/${repository}/pulls/${number}/reviews?per_page=100&page=${page}`;
+    const parsed = await requestJson(url, token, request, TOTAL_BYTES - totalBytes);
+    totalBytes += parsed.bytes;
+    if (!Array.isArray(parsed.value) || parsed.value.length > 100) fail('INVALID_RESPONSE');
+    for (const entry of parsed.value) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+          !Number.isSafeInteger(entry.id) || entry.id <= 0 || ids.has(entry.id) ||
+          typeof entry.state !== 'string' ||
+          !['PENDING', 'COMMENTED', 'APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(entry.state) ||
+          (entry.commit_id !== null && (typeof entry.commit_id !== 'string' ||
+            !/^[a-f0-9]{40}$/i.test(entry.commit_id)))) fail('INVALID_RESPONSE');
+      let reviewer = null;
+      if (entry.user !== null) {
+        if (!entry.user || typeof entry.user !== 'object' || Array.isArray(entry.user) ||
+            !Number.isSafeInteger(entry.user.id) || entry.user.id <= 0 ||
+            typeof entry.user.login !== 'string' || entry.user.login.length > 100 ||
+            !/^[a-z0-9-]+(?:\[bot\])?$/i.test(entry.user.login)) fail('INVALID_RESPONSE');
+        reviewer = { id: entry.user.id, login: entry.user.login };
+      }
+      ids.add(entry.id);
+      reviews.push({ id: entry.id, state: entry.state,
+        commitId: entry.commit_id === null ? null : entry.commit_id.toLowerCase(), reviewer });
+    }
+    const next = nextPage(parsed.response.headers.get('link'), repository, page, `/${number}/reviews`, 'pulls');
+    if (!next) {
+      if (parsed.value.length === 100) fail('INCOMPLETE_PAGINATION');
+      return { reviews, pages: page };
+    }
+  }
+  fail('PAGE_LIMIT');
+}
+
+/**
+ * Read private token-scoped run metadata without interpreting it as evidence.
+ * The run's head SHA is not necessarily the PR head or its tested merge commit.
+ * @param {string} repository @param {number} runId @param {string} token @param {typeof fetch} request
+ * @returns {Promise<{id: number, workflowId: number, attempt: number, headSha: string,
+ *   event: string, status: string, conclusion: string | null}>}
+ */
+export async function getWorkflowRun(repository, runId, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(runId) || runId <= 0) fail('INVALID_CONFIGURATION');
+  const url = `https://api.github.com/repos/${repository}/actions/runs/${runId}`;
+  const { value } = await requestJson(url, token, request, PAGE_BYTES);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('INVALID_RESPONSE');
+  const run = /** @type {Record<string, unknown>} */ (value);
+  if (run.id !== runId || !Number.isSafeInteger(run.workflow_id) || Number(run.workflow_id) <= 0 ||
+      !Number.isSafeInteger(run.run_attempt) || Number(run.run_attempt) <= 0 ||
+      typeof run.head_sha !== 'string' || !/^[a-f0-9]{40}$/i.test(run.head_sha) ||
+      typeof run.event !== 'string' || !/^[a-z0-9_]{1,50}$/.test(run.event) ||
+      typeof run.status !== 'string' ||
+      !['queued', 'in_progress', 'completed', 'waiting', 'requested', 'pending'].includes(run.status) ||
+      (run.conclusion !== null && (typeof run.conclusion !== 'string' ||
+        !['action_required', 'cancelled', 'failure', 'neutral', 'skipped', 'stale',
+          'startup_failure', 'success', 'timed_out'].includes(run.conclusion))) ||
+      ((run.status === 'completed') !== (run.conclusion !== null))) fail('INVALID_RESPONSE');
+  return {
+    id: runId, workflowId: /** @type {number} */ (run.workflow_id),
+    attempt: /** @type {number} */ (run.run_attempt), headSha: run.head_sha.toLowerCase(),
+    event: run.event, status: run.status, conclusion: /** @type {string | null} */ (run.conclusion)
+  };
 }
 
 /**

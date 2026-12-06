@@ -2,7 +2,7 @@
  * @typedef {{
  *   number: number, title: string, body: string | null, state: string,
  *   stateReason: string | null, nativePrerequisites: NativeReference[],
- *   nativeChildren: NativeReference[], children: number[], ownership: string, completion: string
+ *   nativeChildren: NativeReference[], children: number[] | null, ownership: string, completion: string
  * }} Issue
  * @typedef {{repository: string, number: number}} NativeReference
  * @typedef {{number: number, suffix: string}} Rank
@@ -48,7 +48,8 @@ function validIssue(issue) {
     (issue.body === null || (typeof issue.body === 'string' && issue.body.length <= 65536)) &&
     ['open', 'closed'].includes(issue.state) &&
     (issue.stateReason === null || ['completed', 'not_planned', 'reopened', 'duplicate'].includes(issue.stateReason)) &&
-    isNativeList(issue.nativePrerequisites) && isNativeList(issue.nativeChildren) && isIdList(issue.children) &&
+    isNativeList(issue.nativePrerequisites) && isNativeList(issue.nativeChildren) &&
+    (issue.children === null || isIdList(issue.children)) &&
     ['unclaimed', 'managed', 'external'].includes(issue.ownership) &&
     ['unknown', 'confirmed', 'partial'].includes(issue.completion);
 }
@@ -230,9 +231,10 @@ export function normalizeInventory(inventory) {
     })).sort((a, b) => a.repository.localeCompare(b.repository, 'en') || a.number - b.number);
     const localNativeChildren = nativeChildren.filter((reference) =>
       reference.repository === inventory.repository.toLowerCase()).map((reference) => reference.number);
-    const children = [...new Set([...issue.children, ...localNativeChildren])].sort((a, b) => a - b);
+    const children = [...new Set([...(issue.children ?? []), ...localNativeChildren])].sort((a, b) => a - b);
     if (children.length > 100) throw new Error('Invalid issue inventory');
     const blockers = [];
+    if (issue.children === null) blockers.push('children-unknown');
     const issueRank = rank(issue.title);
     if (/^\[RA-/i.test(issue.title) && issueRank === null) blockers.push('rank-invalid');
     if (legacy === null) blockers.push('dependencies-unknown');
