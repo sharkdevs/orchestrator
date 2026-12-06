@@ -56,6 +56,11 @@ The PR-detail reader returns private head and base identities and revisions;
 never log or publish them. Its projection does not prove issue linkage, CI,
 review, ownership, readiness or authorization to act.
 
+The review reader returns token-scoped private reviewer and revision metadata;
+never publish it. A full final page without a next link is held as incomplete.
+It does not retrieve findings or prove independence, review completion,
+readiness or permission to act.
+
 The evidence evaluator checks already-parsed synthetic claims for the complete
 binding and required successful evidence kinds. It does not authenticate
 producers, outcomes, findings, source runs or serialization, and a complete
