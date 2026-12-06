@@ -44,7 +44,8 @@ function nextPage(link, repository, current, suffix = '', root = 'issues') {
     if (url.protocol !== 'https:' || url.host !== 'api.github.com' || url.username ||
         url.password || url.hash ||
         (url.pathname !== `/repos/${repository}/${root}${suffix}` &&
-         ((root === 'issues' && suffix !== '') || canonicalPath !== `/${root}${suffix}`))) fail('INVALID_PAGINATION');
+         ((root === 'issues' && suffix !== '' && !/^\/[1-9]\d*\/timeline$/.test(suffix)) ||
+          canonicalPath !== `/${root}${suffix}`))) fail('INVALID_PAGINATION');
     const expected = new Map(root === 'issues' && suffix === '' ?
       [['state', 'all'], ['per_page', '100'], ['sort', 'created'], ['direction', 'asc']] :
       [['per_page', '100']]);
@@ -206,6 +207,64 @@ export async function listBlockedBy(repository, number, token, request = globalT
  */
 export async function listSubIssues(repository, number, token, request = globalThis.fetch) {
   return listRelationships(repository, number, token, request, 'sub_issues');
+}
+
+/**
+ * Read private, repository-qualified candidate PR cross-references only.
+ * The timeline is not a stable snapshot or a complete linkage/acceptance proof.
+ * @param {string} repository @param {number} number @param {string} token @param {typeof fetch} request
+ * @returns {Promise<{pulls: Array<{repository: string, number: number}>, pages: number}>}
+ */
+export async function listTimelinePullReferences(repository, number, token, request = globalThis.fetch) {
+  validateConfiguration(repository, token, request);
+  if (!Number.isSafeInteger(number) || number <= 0) fail('INVALID_CONFIGURATION');
+  repository = repository.toLowerCase();
+  const suffix = `/${number}/timeline`;
+  /** @type {Array<{repository: string, number: number}>} */
+  const pulls = [];
+  const seen = new Set();
+  let totalBytes = 0;
+  for (let page = 1; page <= PAGE_LIMIT; page++) {
+    const url = `https://api.github.com/repos/${repository}/issues${suffix}?per_page=100&page=${page}`;
+    const parsed = await requestJson(url, token, request, TOTAL_BYTES - totalBytes);
+    totalBytes += parsed.bytes;
+    if (!Array.isArray(parsed.value) || parsed.value.length > 100) fail('INVALID_RESPONSE');
+    for (const entry of parsed.value) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+          typeof entry.event !== 'string' || entry.event.length === 0 || entry.event.length > 100) {
+        fail('INVALID_RESPONSE');
+      }
+      if (entry.event !== 'cross-referenced') continue;
+      const source = entry.source;
+      if (!source || typeof source !== 'object' || Array.isArray(source) ||
+          source.type !== 'issue' || !source.issue ||
+          typeof source.issue !== 'object' || Array.isArray(source.issue)) fail('INVALID_RESPONSE');
+      const issue = source.issue;
+      if (!Number.isSafeInteger(issue.number) || issue.number <= 0 ||
+          typeof issue.repository_url !== 'string') fail('INVALID_RESPONSE');
+      const match = /^https:\/\/api\.github\.com\/repos\/([a-z0-9_-][a-z0-9_.-]*\/[a-z0-9_-][a-z0-9_.-]*)$/i.exec(issue.repository_url);
+      if (!match || match[1].length > 200) fail('INVALID_RESPONSE');
+      if (!Object.hasOwn(issue, 'pull_request')) continue;
+      if (!issue.pull_request || typeof issue.pull_request !== 'object' || Array.isArray(issue.pull_request) ||
+          typeof issue.pull_request.url !== 'string' ||
+          issue.pull_request.url.toLowerCase() !==
+            `https://api.github.com/repos/${match[1]}/pulls/${issue.number}`.toLowerCase()) {
+        fail('INVALID_RESPONSE');
+      }
+      const target = { repository: match[1].toLowerCase(), number: issue.number };
+      const key = `${target.repository}#${target.number}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        pulls.push(target);
+      }
+    }
+    const next = nextPage(parsed.response.headers.get('link'), repository, page, suffix);
+    if (!next) {
+      if (parsed.value.length === 100) fail('INCOMPLETE_PAGINATION');
+      return { pulls, pages: page };
+    }
+  }
+  fail('PAGE_LIMIT');
 }
 
 /**

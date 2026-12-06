@@ -21,6 +21,7 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - An inactive metadata-only selector for a small reviewed skill catalog.
 - Bounded read-only issue identity, single-issue detail, native blocked-by and
   sub-issue relationship projections.
+- A bounded, private issue-timeline PR cross-reference projection.
 - An inactive structural evaluator for current-binding evidence claims.
 - A side-effect-free synthetic dry-run composition of intake and frontier.
 - Pure intent-record transitions for preparation, uncertainty and confirmation.
@@ -55,6 +56,13 @@ transactional snapshot, proof of ownership or authorization to act.
 The PR-detail reader returns private head and base identities and revisions;
 never log or publish them. Its projection does not prove issue linkage, CI,
 review, ownership, readiness or authorization to act.
+
+The timeline reader exposes private, repository-qualified PR candidates only.
+It does not establish closing links, enumerate all implementation PRs, prove
+acceptance or provide a consistent snapshot. Empty results are not evidence
+that an issue has no implementation. External references are returned but are
+never fetched by the reader. Malformed cross-references fail the whole read
+rather than being discarded.
 
 The review reader returns token-scoped private reviewer and revision metadata;
 never publish it. A full final page without a next link is held as incomplete.
