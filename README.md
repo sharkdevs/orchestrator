@@ -61,6 +61,10 @@ never publish it. A full final page without a next link is held as incomplete.
 It does not retrieve findings or prove independence, review completion,
 readiness or permission to act.
 
+The workflow-run reader returns token-scoped private metadata; never publish it.
+It does not prove which PR or base was tested, enumerate required jobs,
+authenticate the workflow's provenance, or establish readiness.
+
 The evidence evaluator checks already-parsed synthetic claims for the complete
 binding and required successful evidence kinds. It does not authenticate
 producers, outcomes, findings, source runs or serialization, and a complete
