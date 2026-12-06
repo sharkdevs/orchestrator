@@ -103,6 +103,17 @@ each response is bounded to 1 MB by the underlying reader. It does not infer
 ownership, legacy children, completion or readiness. Its output is private and
 must not be logged or published.
 
+The inactive inventory-observation helper composes identity and issue reads,
+rechecking identities after observation. It detects some changes and applies
+limits of 100 issues, 500 requests and a 60-second default deadline; the
+deadline requires a transport that honors abort signals. Each response is
+limited to 1 MB. Identity listing can consume the request budget before the
+issue limit is checked. Edits to previously observed issues, relationship
+changes and reverted changes can go undetected. It does not establish a
+consistent snapshot, complete linkage, ownership or readiness. Its output is
+private and is not an input to the normalizer without separately established
+complete metadata.
+
 ```js
 import { assertContract } from './src/contract.mjs';
 
