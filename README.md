@@ -21,6 +21,7 @@ Keep workload credentials, private plans and execution evidence out of this publ
 - An inactive metadata-only selector for a small reviewed skill catalog.
 - Bounded read-only issue identity, single-issue detail, native blocked-by and
   sub-issue relationship projections.
+- An inactive, request-bounded single-issue observation composition.
 - An inactive structural evaluator for current-binding evidence claims.
 - A side-effect-free synthetic dry-run composition of intake and frontier.
 - Pure intent-record transitions for preparation, uncertainty and confirmation.
@@ -51,6 +52,15 @@ The issue-detail reader returns private titles, bodies and assignee identities;
 never log or publish its result. A missing body remains `null`, not an empty
 dependency declaration. The projection is not a complete inventory, a
 transactional snapshot, proof of ownership or authorization to act.
+
+The issue-observation helper combines detail and native relationships and
+re-reads detail to detect some intervening changes. It fails on an exhausted
+request budget, incomplete reads or changed detail, but cannot detect every
+relationship race or a change that reverts between reads, and is not a
+consistent snapshot or complete inventory. It allows at most 20 requests;
+each response is bounded to 1 MB by the underlying reader.
+It does not infer ownership, legacy children, completion or readiness. Its
+output is private and must not be logged or published.
 
 The PR-detail reader returns private head and base identities and revisions;
 never log or publish them. Its projection does not prove issue linkage, CI,
